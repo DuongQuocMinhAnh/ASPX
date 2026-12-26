@@ -1,0 +1,32 @@
+@model IEnumerable<BaocaoASPX.Models.Entities.DonHang>
+@{
+    ViewBag.Title = "Quản lý đơn hàng";
+}
+
+<h1>Quản lý đơn hàng</h1>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Mã đơn</th>
+            <th>Người nhận</th>
+            <th>Ngày đặt</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null)
+        {
+            foreach (var dh in Model)
+            {
+                <tr>
+                    <td>#@dh.MaDonHang</td>
+                    <td>@dh.TenNguoiNhan</td>
+                    <td>@dh.NgayDat.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@String.Format("{0:N0} đ", dh.TongTien)</td>
+                    <td>@dh.TrangThai</td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>

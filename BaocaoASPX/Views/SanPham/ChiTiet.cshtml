@@ -1,0 +1,14 @@
+@model BaocaoASPX.Models.Entities.SanPham
+@{
+    ViewBag.Title = Model.TenSanPham;
+}
+
+<h2>@Model.TenSanPham</h2>
+<p>Giá: <strong>@String.Format("{0:N0} đ", Model.GiaKhuyenMai ?? Model.Gia)</strong></p>
+<p>@Model.MoTa</p>
+
+@using (Html.BeginForm("ThemVaoGio", "GioHang", FormMethod.Post))
+{
+    @Html.Hidden("maSanPham", Model.MaSanPham)
+    <button type="submit" class="btn">Thêm vào giỏ hàng</button>
+}

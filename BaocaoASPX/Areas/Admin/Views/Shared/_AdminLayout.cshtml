@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - Quản trị TechStore</title>
+    <link rel="stylesheet" href="~/Content/css/admin.css" />
+</head>
+<body>
+    <div class="admin-wrapper">
+        <aside class="admin-sidebar">
+            <h2 class="brand">TechStore Admin</h2>
+            <nav>
+                <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })">Dashboard</a>
+                <a href="@Url.Action("Index", "AdminSanPham", new { area = "Admin" })">Sản phẩm</a>
+                <a href="@Url.Action("Index", "AdminDanhMuc", new { area = "Admin" })">Danh mục &amp; Thương hiệu</a>
+                <a href="@Url.Action("Index", "AdminDonHang", new { area = "Admin" })">Đơn hàng</a>
+                <a href="@Url.Action("Index", "AdminTaiKhoan", new { area = "Admin" })">Tài khoản</a>
+                <hr />
+                <a href="@Url.Action("Index", "Home", new { area = "" })">Về trang khách hàng</a>
+            </nav>
+        </aside>
+        <main class="admin-content">
+            @RenderBody()
+        </main>
+    </div>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,18 @@
+@model IEnumerable<BaocaoASPX.Models.Entities.DanhMuc>
+
+<div class="category-bar">
+    <div class="container">
+        <ul class="category-list">
+            <li><a href="@Url.Action("Index", "SanPham")">Tất cả</a></li>
+            @if (Model != null)
+            {
+                foreach (var dm in Model)
+                {
+                    <li>
+                        <a href="@Url.Action("Index", "SanPham", new { maDanhMuc = dm.MaDanhMuc })">@dm.TenDanhMuc</a>
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+</div>

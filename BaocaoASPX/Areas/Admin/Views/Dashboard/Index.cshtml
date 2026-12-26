@@ -1,0 +1,23 @@
+@{
+    ViewBag.Title = "Dashboard";
+}
+
+<h1>Tổng quan hệ thống</h1>
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>Sản phẩm</h3>
+        <p>@ViewBag.TongSanPham</p>
+    </div>
+    <div class="stat-card">
+        <h3>Đơn hàng</h3>
+        <p>@ViewBag.TongDonHang</p>
+    </div>
+    <div class="stat-card">
+        <h3>Người dùng</h3>
+        <p>@ViewBag.TongNguoiDung</p>
+    </div>
+    <div class="stat-card">
+        <h3>Doanh thu</h3>
+        <p>@String.Format("{0:N0} đ", ViewBag.TongDoanhThu)</p>
+    </div>
+</div>

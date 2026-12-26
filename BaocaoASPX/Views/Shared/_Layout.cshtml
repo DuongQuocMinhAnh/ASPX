@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewBag.Title - TechStore</title>
+    <link rel="stylesheet" href="~/Content/css/style.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="@Url.Action("Index", "Home")" class="logo">TechStore</a>
+            <nav class="main-nav">
+                <a href="@Url.Action("Index", "Home")">Trang chủ</a>
+                <a href="@Url.Action("Index", "SanPham")">Sản phẩm</a>
+                <a href="@Url.Action("Index", "GioHang")">Giỏ hàng</a>
+                @if (Session["UserName"] != null)
+                {
+                    <a href="@Url.Action("LichSuDonHang", "TaiKhoan")">Xin chào, @Session["UserName"]</a>
+                    <a href="@Url.Action("Logout", "TaiKhoan")">Đăng xuất</a>
+                }
+                else
+                {
+                    <a href="@Url.Action("Login", "TaiKhoan")">Đăng nhập</a>
+                    <a href="@Url.Action("Register", "TaiKhoan")">Đăng ký</a>
+                }
+            </nav>
+        </div>
+        @Html.Action("MenuPartial", "Home")
+    </header>
+
+    <main class="container main-content">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; @DateTime.Now.Year - TechStoreMVC</p>
+        </div>
+    </footer>
+
+    <script src="~/Scripts/cart.js"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

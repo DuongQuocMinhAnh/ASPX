@@ -1,0 +1,30 @@
+@model IEnumerable<BaocaoASPX.Models.Entities.SanPham>
+@{
+    ViewBag.Title = "Trang chủ";
+}
+
+<section class="hero">
+    <h1>Chào mừng đến với TechStore</h1>
+    <p>Điện thoại, Laptop, Phụ kiện công nghệ chính hãng</p>
+</section>
+
+<section class="product-section">
+    <h2>Sản phẩm nổi bật</h2>
+    <div class="product-grid">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var sp in Model)
+            {
+                <div class="product-card">
+                    <h3>@sp.TenSanPham</h3>
+                    <p class="price">@String.Format("{0:N0} đ", sp.GiaKhuyenMai ?? sp.Gia)</p>
+                    <a href="@Url.Action("ChiTiet", "SanPham", new { id = sp.MaSanPham })" class="btn">Xem chi tiết</a>
+                </div>
+            }
+        }
+        else
+        {
+            <p>Chưa có sản phẩm nào.</p>
+        }
+    </div>
+</section>

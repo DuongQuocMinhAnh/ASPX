@@ -1,0 +1,63 @@
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f3f4f6;
+}
+
+.admin-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.admin-sidebar {
+    width: 240px;
+    background: #111827;
+    color: #fff;
+    padding: 20px;
+}
+
+.admin-sidebar .brand {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.admin-sidebar nav a {
+    display: block;
+    color: #d1d5db;
+    text-decoration: none;
+    padding: 10px 0;
+}
+
+.admin-sidebar nav a:hover {
+    color: #fff;
+}
+
+.admin-content {
+    flex: 1;
+    padding: 24px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+}
+
+.stat-card {
+    background: #fff;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+}
+
+.table th, .table td {
+    border: 1px solid #e5e7eb;
+    padding: 10px;
+    text-align: left;
+}
