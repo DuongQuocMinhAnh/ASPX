@@ -1,27 +1,14 @@
-using System.Data.Entity;
-using System.Linq;
 using System.Web.Mvc;
-using BaocaoASPX.Models;
 
 namespace BaocaoASPX.Areas.Admin.Controllers
 {
     public class OrdersController : Controller
     {
-        private readonly TechStoreDbContext _db = new TechStoreDbContext();
-
+        // GET: Admin/Orders
+        // TODO (Ngày 6): Tìm theo Tên/Mã/SP, sắp xếp Mới/Cũ, duyệt trừ kho / hủy hoàn kho trong Transaction
         public ActionResult Index()
         {
-            var donHangs = _db.DonHangs
-                .Include(d => d.NguoiDung)
-                .OrderByDescending(d => d.NgayDat)
-                .ToList();
-            return View(donHangs);
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _db.Dispose();
-            base.Dispose(disposing);
+            return View();
         }
     }
 }

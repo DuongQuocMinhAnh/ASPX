@@ -1,50 +1,21 @@
-using System.Data.Entity;
-using System.Linq;
 using System.Web.Mvc;
-using BaocaoASPX.Models;
 
 namespace BaocaoASPX.Controllers
 {
     public class ProductsController : Controller
     {
-        private readonly TechStoreDbContext _db = new TechStoreDbContext();
-
-        public ActionResult Index(int? maDanhMuc, int? maThuongHieu, string tuKhoa)
+        // GET: Products
+        // TODO (Ngày 3): Lọc hãng/danh mục, tìm kiếm, sắp xếp giá bằng LINQ
+        public ActionResult Index(int? categoryId, int? brandId, string keyword)
         {
-            var query = _db.SanPhams
-                .Include(s => s.DanhMuc)
-                .Include(s => s.ThuongHieu)
-                .Where(s => s.TrangThai);
-
-            if (maDanhMuc.HasValue)
-                query = query.Where(s => s.MaDanhMuc == maDanhMuc.Value);
-
-            if (maThuongHieu.HasValue)
-                query = query.Where(s => s.MaThuongHieu == maThuongHieu.Value);
-
-            if (!string.IsNullOrWhiteSpace(tuKhoa))
-                query = query.Where(s => s.TenSanPham.Contains(tuKhoa));
-
-            ViewBag.DanhMucs = _db.DanhMucs.ToList();
-            ViewBag.ThuongHieus = _db.ThuongHieus.ToList();
-            return View(query.OrderByDescending(s => s.NgayTao).ToList());
+            return View();
         }
 
-        public ActionResult ChiTiet(int id)
+        // GET: Products/Details/5
+        // TODO (Ngày 3): Trả chi tiết sản phẩm và các biến thể Dung lượng x Màu sắc
+        public ActionResult Details(int id)
         {
-            var sanPham = _db.SanPhams
-                .Include(s => s.DanhMuc)
-                .Include(s => s.ThuongHieu)
-                .FirstOrDefault(s => s.MaSanPham == id && s.TrangThai);
-
-            if (sanPham == null) return HttpNotFound();
-            return View(sanPham);
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _db.Dispose();
-            base.Dispose(disposing);
+            return View();
         }
     }
 }

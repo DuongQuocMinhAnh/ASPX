@@ -1,22 +1,14 @@
-using System.Linq;
 using System.Web.Mvc;
-using BaocaoASPX.Models;
 
 namespace BaocaoASPX.Areas.Admin.Controllers
 {
     public class UsersController : Controller
     {
-        private readonly TechStoreDbContext _db = new TechStoreDbContext();
-
+        // GET: Admin/Users
+        // TODO (Ngày 6): Tính tỉ lệ nhận/hủy hàng, khóa/mở, xóa mềm IsDeleted = true, chặn xóa Super Admin
         public ActionResult Index()
         {
-            return View(_db.NguoiDungs.OrderByDescending(u => u.NgayTao).ToList());
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _db.Dispose();
-            base.Dispose(disposing);
+            return View();
         }
     }
 }
