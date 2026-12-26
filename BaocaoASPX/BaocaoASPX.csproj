@@ -107,6 +107,8 @@
     <Compile Include="Areas\Admin\Controllers\AdminTaiKhoanController.cs" />
     <Compile Include="Areas\Admin\Controllers\DashboardController.cs" />
     <Compile Include="Controllers\GioHangController.cs" />
+    <Compile Include="Controllers\Helpers\SecurityHelper.cs" />
+    <Compile Include="Controllers\Helpers\VatHelper.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\SanPhamController.cs" />
     <Compile Include="Controllers\TaiKhoanController.cs" />
