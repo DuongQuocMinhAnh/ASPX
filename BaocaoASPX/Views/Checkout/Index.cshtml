@@ -1,0 +1,86 @@
+@{
+    ViewBag.Title = "Thanh toán";
+}
+
+<section class="lot-page">
+    <a class="lot-breadcrumb" href="@Url.Action("Index", "Cart")">&larr; Quay lại giỏ hàng</a>
+    <h1 class="lot-title" style="margin-bottom:28px;">Thanh toán</h1>
+
+    <div class="ed-split">
+        <div>
+            <div class="ed-panel">
+                <div class="ed-eyebrow" style="margin-bottom:14px;">Thông tin giao nhận</div>
+                <div class="ed-form-grid">
+                    <div class="ed-form-group"><label class="ed-label">Họ tên người nhận *</label><input class="ed-input" type="text" placeholder="Nguyễn Minh Quân" /></div>
+                    <div class="ed-form-group"><label class="ed-label">Số điện thoại *</label><input class="ed-input" type="tel" placeholder="0908 456 789" /></div>
+                </div>
+                <div class="ed-form-group"><label class="ed-label">Địa chỉ giao hàng *</label><input class="ed-input" type="text" placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố" /></div>
+            </div>
+
+            <div class="ed-panel">
+                <div class="ed-eyebrow" style="margin-bottom:14px;">Phương thức thanh toán</div>
+                <label class="ed-pay-opt selected">
+                    <input type="radio" name="pay" checked />
+                    <div><strong>Thanh toán khi nhận hàng (COD)</strong><div style="font-size:0.78rem;color:#5C4D46;">Kiểm tra đúng phiên bản &amp; màu sắc trước khi thanh toán.</div></div>
+                </label>
+                <label class="ed-pay-opt">
+                    <input type="radio" name="pay" />
+                    <div><strong>Chuyển khoản ngân hàng (VietQR)</strong><div style="font-size:0.78rem;color:#5C4D46;">Hiển thị mã QR kèm nội dung mã đơn để kế toán đối soát.</div></div>
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;margin-top:12px;cursor:pointer;">
+                    <input type="checkbox" id="chkVatInv" /> Yêu cầu xuất hóa đơn GTGT công ty
+                </label>
+                <div id="vatInvFields" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline);">
+                    <div class="ed-form-grid">
+                        <div class="ed-form-group"><label class="ed-label">Tên doanh nghiệp</label><input class="ed-input" type="text" /></div>
+                        <div class="ed-form-group"><label class="ed-label">Mã số thuế (10/13 số)</label><input class="ed-input" type="text" /></div>
+                    </div>
+                    <div class="ed-form-group"><label class="ed-label">Email nhận HĐĐT</label><input class="ed-input" type="email" /></div>
+                </div>
+            </div>
+        </div>
+
+        <aside class="ed-summary-box">
+            <div class="ed-eyebrow">Chi tiết thanh toán</div>
+            <div class="ed-sum-row"><span>Giá trị trước thuế</span><strong id="chkBefore">0 ₫</strong></div>
+            <div class="ed-sum-row"><span>Thuế GTGT (đã gồm)</span><strong id="chkVat">0 ₫</strong></div>
+            <div class="ed-sum-row"><span>Vận chuyển</span><strong>Miễn phí</strong></div>
+            <div class="ed-sum-row total"><span>Tổng cộng</span><span id="chkTotal">0 ₫</span></div>
+            <button type="button" class="ed-btn-espresso" style="width:100%;margin-top:16px;" id="btnPlaceOrder">Xác nhận đặt hàng &rarr;</button>
+            <p style="font-size:0.73rem;color:var(--c-taupe);margin-top:10px;">Giao diện mẫu — tích hợp [Authorize] &amp; Transaction SQL vào ngày Thứ 3 (29/12).</p>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    const cart = ui.loadCart();
+    let b = 0, v = 0, g = 0;
+    cart.forEach(item => {
+        const p = ui.PRODUCTS.find(x => x.id === item.productId);
+        if (!p) return;
+        const vr = p.variants[item.variantIdx] || p.variants[0];
+        const line = vr.price * item.qty;
+        const vb = ui.extractVat(line, p.vatRate);
+        b += vb.beforeVat; v += vb.vatAmount; g += line;
+    });
+    document.getElementById("chkBefore").textContent = ui.fmtVND(b);
+    document.getElementById("chkVat").textContent = ui.fmtVND(v);
+    document.getElementById("chkTotal").textContent = ui.fmtVND(g);
+    document.getElementById("chkVatInv").onchange = function () {
+        document.getElementById("vatInvFields").style.display = this.checked ? "block" : "none";
+    };
+    document.querySelectorAll(".ed-pay-opt").forEach(opt => {
+        opt.onclick = () => {
+            document.querySelectorAll(".ed-pay-opt").forEach(o => o.classList.remove("selected"));
+            opt.classList.add("selected");
+        };
+    });
+    document.getElementById("btnPlaceOrder").onclick = () => {
+        ui.showToast("Chức năng đặt hàng sẽ gắn Auth Gate & SQL Transaction vào ngày 29/12.");
+    };
+})();
+</script>
+}

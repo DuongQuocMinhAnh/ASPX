@@ -1,0 +1,42 @@
+@model BaocaoASPX.Models.ViewModels.RegisterViewModel
+@{
+    ViewBag.Title = "Đăng ký";
+}
+
+<section class="lot-page">
+    <div class="ed-auth-card">
+        <div class="ed-eyebrow" style="text-align:center;">SageTech Member</div>
+        <h1 class="lot-title" style="font-size:2.4rem;text-align:center;margin-bottom:24px;">Đăng ký</h1>
+
+        @using (Html.BeginForm())
+        {
+            @Html.AntiForgeryToken()
+            @Html.ValidationSummary(true)
+            <div class="ed-form-group">
+                @Html.LabelFor(m => m.HoTen, "Họ và tên", new { @class = "ed-label" })
+                @Html.TextBoxFor(m => m.HoTen, new { @class = "ed-input" })
+                @Html.ValidationMessageFor(m => m.HoTen)
+            </div>
+            <div class="ed-form-group">
+                @Html.LabelFor(m => m.Email, new { @class = "ed-label" })
+                @Html.TextBoxFor(m => m.Email, new { @class = "ed-input" })
+                @Html.ValidationMessageFor(m => m.Email)
+            </div>
+            <div class="ed-form-group">
+                @Html.LabelFor(m => m.MatKhau, "Mật khẩu", new { @class = "ed-label" })
+                @Html.PasswordFor(m => m.MatKhau, new { @class = "ed-input" })
+                @Html.ValidationMessageFor(m => m.MatKhau)
+            </div>
+            <div class="ed-form-group">
+                @Html.LabelFor(m => m.XacNhanMatKhau, "Xác nhận mật khẩu", new { @class = "ed-label" })
+                @Html.PasswordFor(m => m.XacNhanMatKhau, new { @class = "ed-input" })
+                @Html.ValidationMessageFor(m => m.XacNhanMatKhau)
+            </div>
+            <button type="submit" class="ed-btn-espresso" style="width:100%;margin-top:8px;">Tạo tài khoản &rarr;</button>
+        }
+
+        <p style="text-align:center;font-size:0.8rem;color:var(--c-taupe);margin:20px 0 0;">
+            Đã có tài khoản? <a href="@Url.Action("Login", "Account")" style="color:var(--c-espresso);font-weight:600;">Đăng nhập</a>
+        </p>
+    </div>
+</section>

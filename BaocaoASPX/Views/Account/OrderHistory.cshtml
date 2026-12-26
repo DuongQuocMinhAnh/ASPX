@@ -1,0 +1,38 @@
+@{
+    ViewBag.Title = "Lịch sử đơn hàng";
+}
+
+<section class="lot-page">
+    <a class="lot-breadcrumb" href="@Url.Action("Index", "Home")">&larr; Quay lại bộ sưu tập</a>
+    <h1 class="lot-title" style="margin-bottom:24px;">Đơn hàng của tôi</h1>
+
+    <table class="ed-table">
+        <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Thời gian</th>
+                <th>Sản phẩm</th>
+                <th>Tổng cộng</th>
+                <th>Trạng thái</th>
+            </tr>
+        </thead>
+        <tbody id="orderHistoryBody"></tbody>
+    </table>
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    document.getElementById("orderHistoryBody").innerHTML = ui.ORDERS.slice(0, 3).map(o => `
+        <tr>
+            <td><strong>${o.code}</strong></td>
+            <td>${o.dateLabel}</td>
+            <td>${o.itemsText}</td>
+            <td><strong>${ui.fmtVND(o.grandTotal)}</strong></td>
+            <td>${o.status}</td>
+        </tr>
+    `).join("");
+})();
+</script>
+}

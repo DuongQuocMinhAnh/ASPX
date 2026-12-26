@@ -1,30 +1,175 @@
-@model IEnumerable<BaocaoASPX.Models.Entities.SanPham>
 @{
     ViewBag.Title = "Trang chủ";
+    ViewBag.HeroHeader = true;
 }
 
-<section class="hero">
-    <h1>Chào mừng đến với TechStore</h1>
-    <p>Điện thoại, Laptop, Phụ kiện công nghệ chính hãng</p>
-</section>
+<!-- FULL-VIEWPORT DARK RADIAL SPOTLIGHT (RONAS IT EDITORIAL STYLE) -->
+<section class="ed-hero-stage" id="heroStage">
+    <div class="ed-hero-eyebrow" id="heroEyebrow">Bộ sưu tập tuyển chọn • 2026</div>
 
-<section class="product-section">
-    <h2>Sản phẩm nổi bật</h2>
-    <div class="product-grid">
-        @if (Model != null && Model.Any())
-        {
-            foreach (var sp in Model)
-            {
-                <div class="product-card">
-                    <h3>@sp.TenSanPham</h3>
-                    <p class="price">@String.Format("{0:N0} đ", sp.GiaKhuyenMai ?? sp.Gia)</p>
-                    <a href="@Url.Action("ChiTiet", "SanPham", new { id = sp.MaSanPham })" class="btn">Xem chi tiết</a>
-                </div>
-            }
-        }
-        else
-        {
-            <p>Chưa có sản phẩm nào.</p>
-        }
+    <div class="ed-hero-center">
+        <button class="ed-hero-chevron prev" type="button" id="heroPrev" aria-label="Sản phẩm trước">&#8249;</button>
+        <button class="ed-hero-chevron next" type="button" id="heroNext" aria-label="Sản phẩm tiếp">&#8250;</button>
+
+        <h1 class="ed-hero-title" id="heroTitle">iPhone 16 Pro Max</h1>
+        <div class="ed-hero-subtitle" id="heroSub">Apple • Điện thoại • Titanium Edition</div>
+
+        <div class="ed-hero-showcase">
+            <div class="ed-hero-peek left" id="heroPeekLeft"></div>
+            <div class="ed-hero-device" id="heroDevice"></div>
+            <div class="ed-hero-peek right" id="heroPeekRight"></div>
+        </div>
+
+        <div class="ed-hero-counter" id="heroCounter">01 / 05</div>
+        <div class="ed-hero-variants" id="heroVariants"></div>
+    </div>
+
+    <div class="ed-hero-bar">
+        <div>
+            <div class="ed-meta-lbl">Giá niêm yết (Đã gồm VAT)</div>
+            <div class="ed-meta-val big" id="heroPrice">32.990.000 ₫</div>
+            <div class="ed-meta-sub" id="heroVatNote">Bảo hành 12 tháng chính hãng</div>
+        </div>
+        <div>
+            <div class="ed-meta-lbl">Tình trạng kho</div>
+            <div class="ed-meta-val" id="heroStock">Sẵn kho: 12</div>
+            <div class="ed-meta-sub" id="heroSku">IP16PM-256-TITAN</div>
+        </div>
+        <div>
+            <div class="ed-meta-lbl">Thông số nổi bật</div>
+            <div class="ed-meta-val" id="heroChip" style="font-size:0.95rem;">Apple A18 Pro</div>
+            <div class="ed-meta-sub" id="heroScreen">6.9" Super Retina XDR 120Hz</div>
+        </div>
+        <div class="ed-hero-cta-pair">
+            <button type="button" class="ed-btn-ghost-light" id="heroAddBtn">Thêm vào giỏ</button>
+            <a class="ed-btn-cream" id="heroDetailBtn" href="@Url.Action("Details", "Products", new { id = 1 })">Xem chi tiết &rarr;</a>
+        </div>
     </div>
 </section>
+
+<!-- CURATED EDITORIAL COLLECTION GRID ON WARM LINEN (#EDE3D8) -->
+<section class="ed-section" id="collection">
+    <div class="ed-section-head">
+        <div>
+            <div class="ed-eyebrow">Tuyển chọn chính hãng · Giá đã bao gồm VAT</div>
+            <h2>Danh mục thiết bị</h2>
+        </div>
+        <div class="ed-filter-row" id="brandFilters">
+            <button type="button" class="ed-chip active" data-brand="ALL">Tất cả hãng</button>
+            <button type="button" class="ed-chip" data-brand="Apple">Apple</button>
+            <button type="button" class="ed-chip" data-brand="Samsung">Samsung</button>
+            <button type="button" class="ed-chip" data-brand="ASUS">ASUS</button>
+            <button type="button" class="ed-chip" data-brand="Anker">Anker</button>
+            <select class="ed-select" id="sortSelect">
+                <option value="default">Nổi bật</option>
+                <option value="price-asc">Giá tăng dần</option>
+                <option value="price-desc">Giá giảm dần</option>
+            </select>
+        </div>
+    </div>
+    <div class="ed-grid" id="catalogGrid"></div>
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    const products = ui.PRODUCTS;
+    let idx = 0;
+    let brand = "ALL";
+    const varState = {};
+    products.forEach(p => varState[p.id] = 0);
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function renderHero() {
+        const p = products[idx];
+        const prevP = products[(idx - 1 + products.length) % products.length];
+        const nextP = products[(idx + 1) % products.length];
+        const vIdx = varState[p.id] || 0;
+        const v = p.variants[vIdx] || p.variants[0];
+
+        document.getElementById("heroStage").style.background = p.heroBg;
+        document.getElementById("heroEyebrow").textContent = `Lot ${pad2(idx + 1)} · ${p.catLabel} · ${p.year}`;
+        document.getElementById("heroTitle").textContent = p.name;
+        document.getElementById("heroSub").textContent = `${p.brand} · ${v.cap} · ${v.color}`;
+        document.getElementById("heroCounter").textContent = `${pad2(idx + 1)} / ${pad2(products.length)}`;
+
+        document.getElementById("heroDevice").innerHTML = ui.deviceArtSVG(p.category, v.hex, 1.16, 0);
+        document.getElementById("heroDevice").onclick = () => { location.href = `@Url.Action("Details", "Products")/${p.id}?v=${vIdx}`; };
+        document.getElementById("heroPeekLeft").innerHTML = ui.deviceArtSVG(prevP.category, prevP.variants[0].hex, 0.9, 1);
+        document.getElementById("heroPeekLeft").onclick = () => { idx = (idx - 1 + products.length) % products.length; renderHero(); };
+        document.getElementById("heroPeekRight").innerHTML = ui.deviceArtSVG(nextP.category, nextP.variants[0].hex, 0.9, 2);
+        document.getElementById("heroPeekRight").onclick = () => { idx = (idx + 1) % products.length; renderHero(); };
+
+        document.getElementById("heroPrice").textContent = ui.fmtVND(v.price);
+        document.getElementById("heroVatNote").textContent = `Đã gồm VAT ${p.vatRate}% · ${p.warranty}`;
+        document.getElementById("heroStock").textContent = `Sẵn kho: ${v.stock}`;
+        document.getElementById("heroSku").textContent = v.sku;
+        document.getElementById("heroChip").textContent = p.specs["Chip"] || p.specs["Pin & Sạc"] || p.catLabel;
+        document.getElementById("heroScreen").textContent = p.specs["Màn hình"] || p.specs["Kết nối"] || "";
+        document.getElementById("heroDetailBtn").href = `@Url.Action("Details", "Products")/${p.id}?v=${vIdx}`;
+        document.getElementById("heroAddBtn").onclick = () => ui.addToCart(p.id, vIdx);
+
+        const capHtml = p.variants.map((vr, i) =>
+            `<button type="button" class="ed-cap-dark ${i === vIdx ? "active" : ""}" data-vi="${i}">${vr.cap}</button>`
+        ).join("");
+        const swHtml = p.variants.map((vr, i) =>
+            `<span class="ed-swatch-dark ${i === vIdx ? "active" : ""}" style="background:${vr.hex};" title="${vr.color}" data-vi="${i}"></span>`
+        ).join("");
+        const wrap = document.getElementById("heroVariants");
+        wrap.innerHTML = capHtml + `<span style="width:1px;height:18px;background:rgba(241,222,201,0.3);"></span>` + swHtml;
+        wrap.querySelectorAll("[data-vi]").forEach(el => {
+            el.addEventListener("click", () => {
+                varState[p.id] = Number(el.getAttribute("data-vi"));
+                renderHero();
+            });
+        });
+    }
+
+    function renderGrid() {
+        const sort = document.getElementById("sortSelect").value;
+        let list = products.filter(p => brand === "ALL" || p.brand === brand);
+        if (sort === "price-asc") list.sort((a, b) => a.variants[0].price - b.variants[0].price);
+        if (sort === "price-desc") list.sort((a, b) => b.variants[0].price - a.variants[0].price);
+
+        document.getElementById("catalogGrid").innerHTML = list.map((p, i) => {
+            const v = p.variants[0];
+            return `
+            <a class="ed-card" href="@Url.Action("Details", "Products")/${p.id}">
+                <div class="ed-card-media" style="background:${p.cardBg};">
+                    <span class="ed-lot-tag">Lot ${pad2(i + 1)}</span>
+                    ${ui.deviceArtSVG(p.category, v.hex, 0.78, 0)}
+                    <span class="ed-vat-tag">VAT ${p.vatRate}%</span>
+                </div>
+                <div class="ed-card-meta">
+                    <span>${p.brand} · ${p.catLabel}</span>
+                    <span>${p.variants.length} phiên bản</span>
+                </div>
+                <h3 class="ed-card-title">${p.name}</h3>
+                <p class="ed-card-story">${p.story}</p>
+                <div class="ed-card-bottom">
+                    <span class="ed-card-price">${ui.fmtVND(v.price)}</span>
+                    <span class="ed-card-link">Xem chi tiết &rarr;</span>
+                </div>
+            </a>`;
+        }).join("");
+    }
+
+    document.getElementById("heroPrev").onclick = () => { idx = (idx - 1 + products.length) % products.length; renderHero(); };
+    document.getElementById("heroNext").onclick = () => { idx = (idx + 1) % products.length; renderHero(); };
+    document.getElementById("brandFilters").querySelectorAll("[data-brand]").forEach(btn => {
+        btn.onclick = () => {
+            brand = btn.getAttribute("data-brand");
+            document.querySelectorAll("#brandFilters [data-brand]").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            renderGrid();
+        };
+    });
+    document.getElementById("sortSelect").onchange = renderGrid;
+
+    renderHero();
+    renderGrid();
+})();
+</script>
+}

@@ -1,0 +1,96 @@
+@{
+    ViewBag.Title = "Sản phẩm";
+}
+
+<section class="ed-section" style="padding-top:46px;">
+    <div class="ed-section-head">
+        <div>
+            <div class="ed-eyebrow">The SageTech Collection · Giá đã gồm VAT</div>
+            <h2>Tất cả thiết bị</h2>
+        </div>
+        <div class="ed-filter-row" id="catFilters">
+            <button type="button" class="ed-chip active" data-cat="ALL">Tất cả</button>
+            <button type="button" class="ed-chip" data-cat="PHONE">Điện thoại</button>
+            <button type="button" class="ed-chip" data-cat="LAPTOP">Laptop</button>
+            <button type="button" class="ed-chip" data-cat="ACCESSORY">Phụ kiện</button>
+            <select class="ed-select" id="prodBrand">
+                <option value="ALL">Tất cả hãng</option>
+                <option value="Apple">Apple</option>
+                <option value="Samsung">Samsung</option>
+                <option value="ASUS">ASUS</option>
+                <option value="Anker">Anker</option>
+            </select>
+            <select class="ed-select" id="prodSort">
+                <option value="default">Nổi bật</option>
+                <option value="price-asc">Giá tăng dần</option>
+                <option value="price-desc">Giá giảm dần</option>
+            </select>
+        </div>
+    </div>
+    <div class="ed-grid" id="prodGrid"></div>
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    const params = new URLSearchParams(location.search);
+    let cat = (params.get("category") || "ALL").toUpperCase();
+    const keyword = (params.get("keyword") || "").toLowerCase().trim();
+
+    function syncActiveCat() {
+        document.querySelectorAll("#catFilters [data-cat]").forEach(b => {
+            b.classList.toggle("active", b.getAttribute("data-cat") === cat);
+        });
+    }
+
+    function render() {
+        const brand = document.getElementById("prodBrand").value;
+        const sort = document.getElementById("prodSort").value;
+        let list = ui.PRODUCTS.filter(p => {
+            if (cat !== "ALL" && p.category !== cat) return false;
+            if (brand !== "ALL" && p.brand !== brand) return false;
+            if (keyword && !(p.name.toLowerCase().includes(keyword) || p.brand.toLowerCase().includes(keyword))) return false;
+            return true;
+        });
+        if (sort === "price-asc") list.sort((a, b) => a.variants[0].price - b.variants[0].price);
+        if (sort === "price-desc") list.sort((a, b) => b.variants[0].price - a.variants[0].price);
+
+        const grid = document.getElementById("prodGrid");
+        if (!list.length) {
+            grid.innerHTML = `<div style="grid-column:1/-1;padding:40px 0;text-align:center;color:var(--c-taupe);">Không tìm thấy thiết bị phù hợp.</div>`;
+            return;
+        }
+        grid.innerHTML = list.map((p, i) => {
+            const v = p.variants[0];
+            return `
+            <a class="ed-card" href="@Url.Action("Details", "Products")/${p.id}">
+                <div class="ed-card-media" style="background:${p.cardBg};">
+                    <span class="ed-lot-tag">Lot 0${i + 1}</span>
+                    ${ui.deviceArtSVG(p.category, v.hex, 0.78, 0)}
+                    <span class="ed-vat-tag">VAT ${p.vatRate}%</span>
+                </div>
+                <div class="ed-card-meta">
+                    <span>${p.brand} · ${p.catLabel}</span>
+                    <span>${p.variants.length} phiên bản</span>
+                </div>
+                <h3 class="ed-card-title">${p.name}</h3>
+                <p class="ed-card-story">${p.story}</p>
+                <div class="ed-card-bottom">
+                    <span class="ed-card-price">${ui.fmtVND(v.price)}</span>
+                    <span class="ed-card-link">Xem chi tiết &rarr;</span>
+                </div>
+            </a>`;
+        }).join("");
+    }
+
+    document.querySelectorAll("#catFilters [data-cat]").forEach(btn => {
+        btn.onclick = () => { cat = btn.getAttribute("data-cat"); syncActiveCat(); render(); };
+    });
+    document.getElementById("prodBrand").onchange = render;
+    document.getElementById("prodSort").onchange = render;
+    syncActiveCat();
+    render();
+})();
+</script>
+}

@@ -1,0 +1,57 @@
+@{
+    ViewBag.Title = "Quản lý người dùng";
+}
+
+<div class="admin-topbar">
+    <div>
+        <h1>Quản lý User &amp; Tài khoản</h1>
+        <p>Theo dõi tỉ lệ nhận/hủy hàng (cảnh báo đỏ khi ≥ 40%), khóa hoặc xóa mềm tài khoản.</p>
+    </div>
+    <input type="text" id="usrSearch" placeholder="Tìm tên, email, SĐT..." style="width:220px;" />
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Họ tên &amp; Email</th><th>SĐT</th><th>Quyền</th>
+                <th>Tỉ lệ nhận hàng</th><th>Tỉ lệ hủy hàng</th><th>Tổng chi tiêu</th><th>Trạng thái</th><th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="usersBody"></tbody>
+    </table>
+</div>
+
+@section scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    function render() {
+        const kw = document.getElementById("usrSearch").value.toLowerCase().trim();
+        document.getElementById("usersBody").innerHTML = ui.USERS
+            .filter(u => !kw || u.name.toLowerCase().includes(kw) || u.email.toLowerCase().includes(kw) || u.phone.includes(kw))
+            .map(u => {
+                const tot = u.delivered + u.cancelled;
+                const rr = tot ? Math.round((u.delivered / tot) * 100) : null;
+                const cr = tot ? Math.round((u.cancelled / tot) * 100) : null;
+                return `<tr>
+                    <td>#${u.id}</td>
+                    <td><strong>${u.name}</strong><br><small style="color:var(--muted);">${u.email}</small></td>
+                    <td>${u.phone}</td>
+                    <td><span class="badge ${u.role === "Admin" ? "b-dark" : "b-brown"}">${u.role}</span></td>
+                    <td>${rr === null ? `<span style="color:var(--muted);font-size:0.78rem;">Chưa có đơn</span>` : `<div class="rate-box"><div class="rate-top"><span style="color:#2D4025;">${rr}%</span><span style="color:var(--muted);font-size:0.7rem;">${u.delivered}/${tot}</span></div><div class="progress-track"><div class="progress-fill" style="width:${rr}%;background:var(--c-primary);"></div></div></div>`}</td>
+                    <td>${cr === null ? "—" : `<div class="rate-box"><div class="rate-top"><span style="color:${cr >= 40 ? "var(--danger)" : "var(--c-brown-dark)"};">${cr}%</span><span style="color:var(--muted);font-size:0.7rem;">${u.cancelled}/${tot}</span></div><div class="progress-track"><div class="progress-fill" style="width:${cr}%;background:${cr >= 40 ? "var(--danger)" : "var(--c-brown)"};"></div></div></div>`}</td>
+                    <td><strong style="color:var(--c-brown-dark);">${ui.fmtVND(u.spent)}</strong></td>
+                    <td><span class="badge ${u.active ? "b-ok" : "b-danger"}">${u.active ? "Hoạt động" : "Đã khóa"}</span></td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="admToast('${u.role === "Admin" ? "Không thể khóa Super Admin!" : "Đã thao tác khóa/mở mẫu"}')">${u.active ? "Khóa" : "Mở"}</button>
+                        <button type="button" class="btn btn-danger-outline btn-sm" onclick="admToast('${u.role === "Admin" ? "Không thể xóa Super Admin!" : "Xác nhận xóa mềm (IsDeleted = true)"}')">Xóa</button>
+                    </td>
+                </tr>`;
+            }).join("");
+    }
+    document.getElementById("usrSearch").oninput = render;
+    render();
+})();
+</script>
+}

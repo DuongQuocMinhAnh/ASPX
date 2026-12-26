@@ -3,27 +3,69 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewBag.Title - Quản trị TechStore</title>
-    <link rel="stylesheet" href="~/Content/css/admin.css" />
+    <title>@ViewBag.Title - Quản trị SageTech</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/admin.css?v=3.1")" />
 </head>
 <body>
+    @{
+        var ctrl = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLower();
+    }
     <div class="admin-wrapper">
         <aside class="admin-sidebar">
-            <h2 class="brand">TechStore Admin</h2>
+            <div class="admin-brand">
+                <strong>SageTech Admin</strong>
+                <span>Quản trị toàn quyền &amp; Kế toán</span>
+            </div>
             <nav>
-                <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })">Dashboard</a>
-                <a href="@Url.Action("Index", "AdminSanPham", new { area = "Admin" })">Sản phẩm</a>
-                <a href="@Url.Action("Index", "AdminDanhMuc", new { area = "Admin" })">Danh mục &amp; Thương hiệu</a>
-                <a href="@Url.Action("Index", "AdminDonHang", new { area = "Admin" })">Đơn hàng</a>
-                <a href="@Url.Action("Index", "AdminTaiKhoan", new { area = "Admin" })">Tài khoản</a>
-                <hr />
-                <a href="@Url.Action("Index", "Home", new { area = "" })">Về trang khách hàng</a>
+                <div class="admin-menu-label">Tổng quan</div>
+                <a class="@(ctrl == "dashboard" ? "active" : "")" href="@Url.Action("Index", "Dashboard", new { area = "Admin" })">
+                    <span>Dashboard</span>
+                </a>
+
+                <div class="admin-menu-label">Vận hành bán hàng</div>
+                <a class="@(ctrl == "orders" ? "active" : "")" href="@Url.Action("Index", "Orders", new { area = "Admin" })">
+                    <span>Lịch sử &amp; Duyệt đơn</span>
+                    <span class="badge b-brown">5</span>
+                </a>
+                <a class="@(ctrl == "products" ? "active" : "")" href="@Url.Action("Index", "Products", new { area = "Admin" })">
+                    <span>Sản phẩm &amp; Biến thể SKU</span>
+                </a>
+
+                <div class="admin-menu-label">Quản trị hệ thống</div>
+                <a class="@(ctrl == "users" ? "active" : "")" href="@Url.Action("Index", "Users", new { area = "Admin" })">
+                    <span>Quản lý User &amp; Tài khoản</span>
+                </a>
+                <a class="@(ctrl == "auditlogs" ? "active" : "")" href="@Url.Action("Index", "AuditLogs", new { area = "Admin" })">
+                    <span>Kho &amp; Audit Log</span>
+                </a>
+
+                <div class="admin-menu-label">Cửa hàng</div>
+                <a href="@Url.Action("Index", "Home", new { area = "" })">&larr; Về trang khách hàng</a>
             </nav>
+            <div class="admin-sidebar-foot">
+                <div>Tài khoản: <strong>admin@sagetech.vn</strong></div>
+                <div>Quyền: <strong>Super Admin (Full)</strong></div>
+            </div>
         </aside>
         <main class="admin-content">
             @RenderBody()
         </main>
     </div>
+
+    <div class="adm-toast" id="admToast"></div>
+    <script src="@Url.Content("~/Scripts/sagetech-ui.js?v=3.2")"></script>
+    <script>
+        window.admToast = function (msg) {
+            const t = document.getElementById("admToast");
+            t.textContent = msg;
+            t.classList.add("show");
+            clearTimeout(window._admT);
+            window._admT = setTimeout(() => t.classList.remove("show"), 2600);
+        };
+    </script>
     @RenderSection("scripts", required: false)
 </body>
 </html>

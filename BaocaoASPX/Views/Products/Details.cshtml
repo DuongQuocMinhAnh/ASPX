@@ -1,0 +1,99 @@
+@{
+    ViewBag.Title = "Chi tiết sản phẩm";
+}
+
+<!-- 2-COLUMN SPLIT LOT PAGE (EXACT RONAS IT LAYOUT ON WARM LINEN #EDE3D8) -->
+<section class="lot-page">
+    <div class="lot-grid" id="lotContainer"></div>
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    const parts = location.pathname.split("/").filter(Boolean);
+    const idFromUrl = Number(parts[parts.length - 1]);
+    const product = ui.PRODUCTS.find(p => p.id === idFromUrl) || ui.PRODUCTS[0];
+    const params = new URLSearchParams(location.search);
+    let vIdx = Math.min(Number(params.get("v") || 0), product.variants.length - 1);
+    if (isNaN(vIdx) || vIdx < 0) vIdx = 0;
+    let angle = 0;
+
+    function render() {
+        const v = product.variants[vIdx] || product.variants[0];
+        const vat = ui.extractVat(v.price, product.vatRate);
+        const specRows = Object.entries(product.specs).map(([k, val]) => `<tr><td>${k}</td><td>${val}</td></tr>`).join("");
+
+        document.getElementById("lotContainer").innerHTML = `
+            <div>
+                <a class="lot-breadcrumb" href="@Url.Action("Index", "Home")">&larr; Bộ sưu tập · Lot 0${product.id}</a>
+                <h1 class="lot-title">${product.name}</h1>
+                <div class="lot-origin">${product.year} · ${product.brand} · ${product.catLabel}</div>
+                <p class="lot-story">${product.story}</p>
+
+                <table class="lot-spec-table">
+                    <tbody>
+                        ${specRows}
+                        <tr><td>Bảo hành</td><td>${product.warranty}</td></tr>
+                        <tr><td>Mã SKU</td><td>${v.sku}</td></tr>
+                    </tbody>
+                </table>
+
+                <div class="ed-eyebrow" style="margin-bottom:8px;">Chọn dung lượng &amp; màu sắc</div>
+                <div class="lot-var-list">
+                    ${product.variants.map((vr, i) => `
+                        <button type="button" class="lot-var-btn ${i === vIdx ? "active" : ""}" data-vi="${i}">
+                            <span style="display:flex;align-items:center;gap:10px;">
+                                <span style="width:14px;height:14px;border-radius:50%;background:${vr.hex};border:1px solid rgba(52,34,35,0.4);"></span>
+                                <span>${vr.cap} · ${vr.color}</span>
+                            </span>
+                            <span class="tabular">${ui.fmtVND(vr.price)}</span>
+                        </button>
+                    `).join("")}
+                </div>
+
+                <div class="lot-action-bar">
+                    <div class="lot-action-metrics">
+                        <div>
+                            <div class="ed-eyebrow">Giá thanh toán (Đã gồm VAT ${product.vatRate}%)</div>
+                            <div class="lot-price-big">${ui.fmtVND(v.price)}</div>
+                            <div class="lot-vat-breakdown">Trước thuế: ${ui.fmtVND(vat.beforeVat)} + VAT: ${ui.fmtVND(vat.vatAmount)}</div>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="ed-eyebrow">Tồn kho</div>
+                            <div style="font-weight:600;">${v.stock} sản phẩm</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="ed-btn-espresso" id="btnAdd" style="flex:1;">Thêm vào giỏ &rarr;</button>
+                        <button type="button" class="ed-btn-outline-dark" id="btnBuy">Mua ngay</button>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="lot-media-main" style="background:${product.heroBg};">
+                    <span class="ed-lot-tag">${product.brand} · ${v.color}</span>
+                    ${ui.deviceArtSVG(product.category, v.hex, 1.38, angle)}
+                    <span class="ed-vat-tag">SKU: ${v.sku}</span>
+                </div>
+                <div class="lot-media-thumbs">
+                    ${["Mặt trước", "Camera", "Cạnh nghiêng", "Mặt lưng", "Chi tiết", "Hộp máy"].map((lbl, i) => `
+                        <button type="button" class="lot-thumb ${i === angle ? "active" : ""}" data-ang="${i}">
+                            <span>0${i + 1}</span>
+                            <span>${lbl}</span>
+                        </button>
+                    `).join("")}
+                </div>
+            </div>
+        `;
+
+        document.querySelectorAll("[data-vi]").forEach(b => b.onclick = () => { vIdx = Number(b.getAttribute("data-vi")); render(); });
+        document.querySelectorAll("[data-ang]").forEach(b => b.onclick = () => { angle = Number(b.getAttribute("data-ang")) % 3; render(); });
+        document.getElementById("btnAdd").onclick = () => ui.addToCart(product.id, vIdx);
+        document.getElementById("btnBuy").onclick = () => { ui.addToCart(product.id, vIdx); location.href = "@Url.Action("Index", "Checkout")"; };
+    }
+    render();
+})();
+</script>
+}

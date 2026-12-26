@@ -1,28 +1,6 @@
-@model IEnumerable<BaocaoASPX.Models.Entities.DanhMuc>
 @{
     ViewBag.Title = "Quản lý danh mục";
 }
 
-<h1>Quản lý danh mục</h1>
-<table class="table">
-    <thead>
-        <tr>
-            <th>Mã</th>
-            <th>Tên danh mục</th>
-            <th>Mô tả</th>
-        </tr>
-    </thead>
-    <tbody>
-        @if (Model != null)
-        {
-            foreach (var dm in Model)
-            {
-                <tr>
-                    <td>@dm.MaDanhMuc</td>
-                    <td>@dm.TenDanhMuc</td>
-                    <td>@dm.MoTa</td>
-                </tr>
-            }
-        }
-    </tbody>
-</table>
+<h1>Danh mục &amp; Thương hiệu</h1>
+<p>Trang tạm kế thừa từ cấu trúc ban đầu (chờ kết nối SageTech DbContext).</p>

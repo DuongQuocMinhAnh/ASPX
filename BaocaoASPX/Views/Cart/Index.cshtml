@@ -1,0 +1,73 @@
+@{
+    ViewBag.Title = "Giỏ hàng";
+}
+
+<section class="lot-page">
+    <a class="lot-breadcrumb" href="@Url.Action("Index", "Home")">&larr; Quay lại bộ sưu tập</a>
+    <h1 class="lot-title" style="margin-bottom:28px;">Giỏ hàng</h1>
+
+    <div class="ed-split">
+        <div id="cartList"></div>
+        <aside class="ed-summary-box">
+            <div class="ed-eyebrow">Tóm tắt đơn hàng</div>
+            <div class="ed-sum-row"><span>Giá trị trước thuế</span><strong id="sumBefore">0 ₫</strong></div>
+            <div class="ed-sum-row"><span>Thuế GTGT (đã gồm)</span><strong id="sumVat">0 ₫</strong></div>
+            <div class="ed-sum-row"><span>Vận chuyển</span><strong>Miễn phí</strong></div>
+            <div class="ed-sum-row total"><span>Tổng cộng</span><span id="sumTotal">0 ₫</span></div>
+            <p style="font-size:0.75rem;color:#6B5C54;margin:14px 0 18px;">Vui lòng đăng nhập tại bước Thanh toán để lưu lịch sử đơn và hóa đơn điện tử.</p>
+            <a class="ed-btn-espresso" style="width:100%;" href="@Url.Action("Index", "Checkout")">Tiến hành thanh toán &rarr;</a>
+        </aside>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    function render() {
+        const cart = ui.loadCart();
+        const box = document.getElementById("cartList");
+        if (!cart.length) {
+            box.innerHTML = `<div class="ed-panel"><p style="color:var(--c-taupe);margin-bottom:18px;">Giỏ hàng của bạn hiện đang trống.</p><a class="ed-btn-outline-dark" href="@Url.Action("Index", "Products")">Khám phá sản phẩm &rarr;</a></div>`;
+            ["sumBefore", "sumVat", "sumTotal"].forEach(id => document.getElementById(id).textContent = "0 ₫");
+            return;
+        }
+        let bTotal = 0, vTotal = 0, gTotal = 0;
+        box.innerHTML = cart.map((item, idx) => {
+            const p = ui.PRODUCTS.find(x => x.id === item.productId) || ui.PRODUCTS[0];
+            const v = p.variants[item.variantIdx] || p.variants[0];
+            const line = v.price * item.qty;
+            const vat = ui.extractVat(line, p.vatRate);
+            bTotal += vat.beforeVat; vTotal += vat.vatAmount; gTotal += line;
+            return `
+            <div class="ed-panel" style="display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;">
+                <div style="display:flex;align-items:center;gap:16px;">
+                    <div style="width:76px;height:76px;background:${p.cardBg};display:flex;align-items:center;justify-content:center;">
+                        ${ui.deviceArtSVG(p.category, v.hex, 0.25, 0)}
+                    </div>
+                    <div>
+                        <div class="ed-eyebrow">${p.brand} · ${v.sku}</div>
+                        <div style="font-family:var(--font-serif);font-style:italic;font-size:1.35rem;font-weight:600;text-transform:uppercase;">${p.name}</div>
+                        <div style="font-size:0.8rem;color:#5C4D46;">${v.cap} · ${v.color} · ${ui.fmtVND(v.price)}</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                    <button type="button" class="ed-chip" data-dec="${idx}">&minus;</button>
+                    <strong class="tabular">${item.qty}</strong>
+                    <button type="button" class="ed-chip" data-inc="${idx}">+</button>
+                    <button type="button" class="ed-chip" data-rem="${idx}">Xóa</button>
+                </div>
+            </div>`;
+        }).join("");
+        document.getElementById("sumBefore").textContent = ui.fmtVND(bTotal);
+        document.getElementById("sumVat").textContent = ui.fmtVND(vTotal);
+        document.getElementById("sumTotal").textContent = ui.fmtVND(gTotal);
+
+        box.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => { const c = ui.loadCart(); const i = Number(b.getAttribute("data-dec")); c[i].qty--; if (c[i].qty <= 0) c.splice(i, 1); ui.saveCart(c); render(); });
+        box.querySelectorAll("[data-inc]").forEach(b => b.onclick = () => { const c = ui.loadCart(); c[Number(b.getAttribute("data-inc"))].qty++; ui.saveCart(c); render(); });
+        box.querySelectorAll("[data-rem]").forEach(b => b.onclick = () => { const c = ui.loadCart(); c.splice(Number(b.getAttribute("data-rem")), 1); ui.saveCart(c); render(); });
+    }
+    render();
+})();
+</script>
+}

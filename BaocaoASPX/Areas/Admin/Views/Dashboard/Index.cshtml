@@ -2,22 +2,143 @@
     ViewBag.Title = "Dashboard";
 }
 
-<h1>Tổng quan hệ thống</h1>
-<div class="stats-grid">
-    <div class="stat-card">
-        <h3>Sản phẩm</h3>
-        <p>@ViewBag.TongSanPham</p>
+<div class="admin-topbar">
+    <div>
+        <h1>Dashboard</h1>
+        <p id="periodDesc">Kỳ thống kê: Tháng 12/2026 · Đối chiếu Kế toán &amp; Thuế GTGT (Giá đã gồm VAT)</p>
     </div>
-    <div class="stat-card">
-        <h3>Đơn hàng</h3>
-        <p>@ViewBag.TongDonHang</p>
-    </div>
-    <div class="stat-card">
-        <h3>Người dùng</h3>
-        <p>@ViewBag.TongNguoiDung</p>
-    </div>
-    <div class="stat-card">
-        <h3>Doanh thu</h3>
-        <p>@String.Format("{0:N0} đ", ViewBag.TongDoanhThu)</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm btn-primary" data-p="month">Tháng 12/2026</button>
+        <button type="button" class="btn btn-sm btn-outline" data-p="quarter">Quý 4/2026</button>
+        <button type="button" class="btn btn-sm btn-outline" data-p="year">Cả năm 2026</button>
+        <button type="button" class="btn btn-sm btn-brown-dark" onclick="admToast('Mô phỏng: Đã xuất Bảng kê bán ra (.xlsx)')">Xuất Excel</button>
     </div>
 </div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="lbl">Tổng tiền thu (Gồm VAT)</div>
+        <div class="val" id="kpiGross">@String.Format("{0:N0} ₫", (decimal)(ViewBag.TongDoanhThu ?? 468140000m))</div>
+        <div class="sub" id="kpiGrossSub">42 đơn hoàn tất hợp lệ</div>
+    </div>
+    <div class="stat-card teal">
+        <div class="lbl">Doanh thu thuần (Chưa VAT)</div>
+        <div class="val" id="kpiNet">428.500.000 ₫</div>
+        <div class="sub">Đã bóc tách ngược thuế GTGT</div>
+    </div>
+    <div class="stat-card brown">
+        <div class="lbl">Thuế GTGT đầu ra phải nộp</div>
+        <div class="val" id="kpiVat">39.640.000 ₫</div>
+        <div class="sub" id="kpiVatSub">10%: 26.80M · 8%: 12.84M</div>
+    </div>
+    <div class="stat-card dark">
+        <div class="lbl">Lợi nhuận gộp (Sau COGS)</div>
+        <div class="val" id="kpiProf">98.555.000 ₫</div>
+        <div class="sub" id="kpiProfSub">Giá vốn: 329.94M (Biên 23.0%)</div>
+    </div>
+</div>
+
+<div class="dash-split">
+    <div class="card-box" style="margin-bottom:0;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <strong style="color:var(--c-dark);font-size:0.9rem;">Doanh thu chưa VAT &amp; Lợi nhuận gộp</strong>
+            <span style="font-size:0.75rem;color:var(--muted);" id="chartUnit">Theo tuần</span>
+        </div>
+        <div class="bar-chart" id="barChart"></div>
+        <div style="display:flex;gap:14px;margin-top:10px;font-size:0.77rem;color:var(--muted);">
+            <span><span style="display:inline-block;width:10px;height:10px;background:var(--c-primary);border-radius:2px;margin-right:4px;"></span>Doanh thu thuần</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:var(--c-brown);border-radius:2px;margin-right:4px;"></span>Lợi nhuận gộp</span>
+        </div>
+    </div>
+
+    <div class="card-box" style="margin-bottom:0;">
+        <strong style="color:var(--c-dark);font-size:0.9rem;display:block;margin-bottom:12px;">Cơ cấu Thuế suất &amp; Hóa đơn Điện tử</strong>
+        <div style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;"><span>Nhóm VAT 10%</span><strong id="t10">68%</strong></div>
+            <div class="progress-track"><div class="progress-fill" id="b10" style="width:68%;background:var(--c-brown-dark);"></div></div>
+        </div>
+        <div style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;"><span>Nhóm VAT 8%</span><strong id="t8">32%</strong></div>
+            <div class="progress-track"><div class="progress-fill" id="b8" style="width:32%;background:var(--c-primary);"></div></div>
+        </div>
+        <div style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;font-size:0.82rem;"><span>Tỷ lệ đã xuất HĐĐT</span><strong id="invp">93%</strong></div>
+            <div class="progress-track"><div class="progress-fill" id="binv" style="width:93%;background:var(--c-secondary);"></div></div>
+        </div>
+        <div style="font-size:0.78rem;color:var(--muted);padding-top:10px;border-top:1px dashed var(--border);">
+            Giá trị tồn kho: <strong style="color:var(--c-brown-dark);">684.200.000 ₫</strong> · COD chờ thu: <strong style="color:var(--c-dark);">29.400.000 ₫</strong>
+        </div>
+    </div>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Mã đơn / Ngày</th>
+                <th>Khách hàng / MST</th>
+                <th>Tổng thu (Gồm VAT)</th>
+                <th>DT chưa VAT</th>
+                <th>Thuế GTGT</th>
+                <th>COGS</th>
+                <th>HĐĐT</th>
+            </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+    </table>
+</div>
+
+@section scripts {
+<script>
+(function () {
+    const ui = window.SageTechUI;
+    const PERIODS = {
+        month: { desc: "Kỳ thống kê: Tháng 12/2026 · Đối chiếu Kế toán & Thuế GTGT", gross: "468.140.000 ₫", grossSub: "42 đơn hoàn tất hợp lệ", net: "428.500.000 ₫", vat: "39.640.000 ₫", vatSub: "10%: 26.80M · 8%: 12.84M", prof: "98.555.000 ₫", profSub: "Giá vốn: 329.94M (Biên 23.0%)", unit: "Theo tuần", t10: 68, t8: 32, inv: 93, bars: [{l:"T1",r:68,p:26},{l:"T2",r:82,p:31},{l:"T3",r:95,p:38},{l:"T4",r:77,p:29}] },
+        quarter: { desc: "Kỳ thống kê: Quý 4/2026 · Chuẩn tờ khai 01/GTGT", gross: "1.403.220.000 ₫", grossSub: "128 đơn hoàn tất", net: "1.284.000.000 ₫", vat: "119.220.000 ₫", vatSub: "10%: 82.40M · 8%: 36.82M", prof: "295.320.000 ₫", profSub: "COGS: 988.68M (Biên 23.0%)", unit: "Theo tháng", t10: 69, t8: 31, inv: 96, bars: [{l:"T10",r:74,p:28},{l:"T11",r:96,p:38},{l:"T12",r:86,p:33}] },
+        year: { desc: "Kỳ thống kê: Năm tài chính 2026 · Quyết toán năm", gross: "5.049.800.000 ₫", grossSub: "486 đơn hoàn tất", net: "4.620.000.000 ₫", vat: "429.800.000 ₫", vatSub: "10%: 296.40M · 8%: 133.40M", prof: "1.085.700.000 ₫", profSub: "COGS: 3.534B (Biên 23.5%)", unit: "Theo quý", t10: 67, t8: 33, inv: 98, bars: [{l:"Q1",r:62,p:24},{l:"Q2",r:75,p:29},{l:"Q3",r:82,p:32},{l:"Q4",r:98,p:40}] }
+    };
+
+    function applyPeriod(key) {
+        const d = PERIODS[key];
+        document.getElementById("periodDesc").textContent = d.desc;
+        document.getElementById("kpiGross").textContent = d.gross;
+        document.getElementById("kpiGrossSub").textContent = d.grossSub;
+        document.getElementById("kpiNet").textContent = d.net;
+        document.getElementById("kpiVat").textContent = d.vat;
+        document.getElementById("kpiVatSub").textContent = d.vatSub;
+        document.getElementById("kpiProf").textContent = d.prof;
+        document.getElementById("kpiProfSub").textContent = d.profSub;
+        document.getElementById("chartUnit").textContent = d.unit;
+        document.getElementById("t10").textContent = d.t10 + "%"; document.getElementById("b10").style.width = d.t10 + "%";
+        document.getElementById("t8").textContent = d.t8 + "%"; document.getElementById("b8").style.width = d.t8 + "%";
+        document.getElementById("invp").textContent = d.inv + "%"; document.getElementById("binv").style.width = d.inv + "%";
+        document.getElementById("barChart").innerHTML = d.bars.map(b =>
+            `<div class="bar-col"><div class="bar-pair"><div class="bar rev" style="height:${b.r}%"></div><div class="bar prof" style="height:${b.p}%"></div></div><div class="bar-lbl">${b.l}</div></div>`
+        ).join("");
+    }
+
+    document.querySelectorAll("[data-p]").forEach(btn => {
+        btn.onclick = () => {
+            document.querySelectorAll("[data-p]").forEach(b => b.className = "btn btn-sm btn-outline");
+            btn.className = "btn btn-sm btn-primary";
+            applyPeriod(btn.getAttribute("data-p"));
+        };
+    });
+
+    document.getElementById("ledgerBody").innerHTML = ui.ORDERS.map(o => {
+        const vb = ui.extractVat(o.grandTotal, o.vatRate);
+        return `<tr>
+            <td><span class="code-tag">${o.code}</span><br><small style="color:var(--muted);">${o.dateLabel}</small></td>
+            <td><strong>${o.user}</strong><br><small>${o.mst}</small></td>
+            <td><strong>${ui.fmtVND(o.grandTotal)}</strong></td>
+            <td>${ui.fmtVND(vb.beforeVat)}</td>
+            <td>${ui.fmtVND(vb.vatAmount)} (${o.vatRate}%)</td>
+            <td>${ui.fmtVND(o.cogs)}</td>
+            <td><span class="badge ${o.invoice.includes("Chờ") ? "b-brown" : "b-ok"}">${o.invoice}</span></td>
+        </tr>`;
+    }).join("");
+
+    applyPeriod("month");
+})();
+</script>
+}
