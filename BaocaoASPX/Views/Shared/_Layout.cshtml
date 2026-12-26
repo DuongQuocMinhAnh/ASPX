@@ -3,17 +3,28 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewBag.Title - TechStore</title>
-    <link rel="stylesheet" href="~/Content/css/style.css" />
+    <title>@ViewBag.Title - SageTech</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <link href="@Url.Content("~/Content/css/sagetech-tokens.css")" rel="stylesheet" />
+    @RenderSection("Styles", required: false)
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-inner">
-            <a href="@Url.Action("Index", "Home")" class="logo">TechStore</a>
-            <nav class="main-nav">
+    <header class="st-header">
+        <div class="st-container st-header-inner">
+            <a href="@Url.Action("Index", "Home")" class="st-brand-wrap">
+                <span class="st-brand">SAGETECH</span>
+                <span class="st-tagline">Curated Tech Gallery</span>
+            </a>
+
+            <nav class="st-nav" aria-label="Điều hướng chính">
                 <a href="@Url.Action("Index", "Home")">Trang chủ</a>
                 <a href="@Url.Action("Index", "SanPham")">Sản phẩm</a>
                 <a href="@Url.Action("Index", "GioHang")">Giỏ hàng</a>
+
                 @if (Session["UserName"] != null)
                 {
                     <a href="@Url.Action("LichSuDonHang", "TaiKhoan")">Xin chào, @Session["UserName"]</a>
@@ -25,21 +36,38 @@
                     <a href="@Url.Action("Register", "TaiKhoan")">Đăng ký</a>
                 }
             </nav>
+
+            <div class="st-header-actions">
+                <form action="@Url.Action("Index", "SanPham")" method="get" style="margin:0;">
+                    <input class="st-search-input" type="search" name="q" value="@Request.QueryString["q"]" placeholder="Tìm thiết bị..." />
+                </form>
+                <a class="st-cart-pill" href="@Url.Action("Index", "GioHang")">
+                    <span>Giỏ hàng</span>
+                    <span class="st-cart-badge" id="stCartCount">@(ViewBag.CartCount ?? 0)</span>
+                </a>
+            </div>
         </div>
+
         @Html.Action("MenuPartial", "Home")
     </header>
 
-    <main class="container main-content">
-        @RenderBody()
+    <main class="st-main">
+        <div class="st-container">
+            @RenderBody()
+        </div>
     </main>
 
-    <footer class="site-footer">
-        <div class="container">
-            <p>&copy; @DateTime.Now.Year - TechStoreMVC</p>
+    <footer class="st-footer">
+        <div class="st-container st-footer-inner">
+            <div>
+                <strong style="font-family:var(--font-serif);font-size:1.15rem;color:var(--c-ink);">SAGETECH</strong>
+                <div>Giá niêm yết đã gồm VAT · Hỗ trợ COD &amp; VietQR</div>
+            </div>
+            <div>&copy; @DateTime.Now.Year - SageTech</div>
         </div>
     </footer>
 
-    <script src="~/Scripts/cart.js"></script>
-    @RenderSection("scripts", required: false)
+    <script src="@Url.Content("~/Scripts/cart.js")"></script>
+    @RenderSection("Scripts", required: false)
 </body>
 </html>
