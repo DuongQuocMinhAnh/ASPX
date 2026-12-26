@@ -6,9 +6,9 @@ using System.Web.Mvc;
 
 namespace BaocaoASPX.Areas.Admin.Controllers
 {
-    public class AdminAuditLogController : Controller
+    public class AuditLogsController : Controller
     {
-        // GET: Admin/AdminAuditLog
+        // GET: Admin/AuditLogs
         // TODO (Ngày 5): Truy xuất danh sách nhật ký thao tác quản trị mới nhất
         public ActionResult Index()
         {

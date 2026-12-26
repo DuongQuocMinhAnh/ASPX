@@ -6,7 +6,7 @@ using BaocaoASPX.Models.ViewModels;
 
 namespace BaocaoASPX.Controllers
 {
-    public class TaiKhoanController : Controller
+    public class AccountController : Controller
     {
         private readonly TechStoreDbContext _db = new TechStoreDbContext();
 

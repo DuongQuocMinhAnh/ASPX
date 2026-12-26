@@ -6,7 +6,7 @@ using BaocaoASPX.Models.ViewModels;
 
 namespace BaocaoASPX.Controllers
 {
-    public class GioHangController : Controller
+    public class CartController : Controller
     {
         private readonly TechStoreDbContext _db = new TechStoreDbContext();
         private const string CartSessionKey = "GioHang";

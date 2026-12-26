@@ -5,7 +5,7 @@ using BaocaoASPX.Models;
 
 namespace BaocaoASPX.Areas.Admin.Controllers
 {
-    public class AdminSanPhamController : Controller
+    public class ProductsController : Controller
     {
         private readonly TechStoreDbContext _db = new TechStoreDbContext();
 

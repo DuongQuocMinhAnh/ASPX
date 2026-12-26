@@ -1,16 +1,21 @@
+using System.Data.Entity;
 using System.Linq;
 using System.Web.Mvc;
 using BaocaoASPX.Models;
 
 namespace BaocaoASPX.Areas.Admin.Controllers
 {
-    public class AdminTaiKhoanController : Controller
+    public class OrdersController : Controller
     {
         private readonly TechStoreDbContext _db = new TechStoreDbContext();
 
         public ActionResult Index()
         {
-            return View(_db.NguoiDungs.OrderByDescending(u => u.NgayTao).ToList());
+            var donHangs = _db.DonHangs
+                .Include(d => d.NguoiDung)
+                .OrderByDescending(d => d.NgayDat)
+                .ToList();
+            return View(donHangs);
         }
 
         protected override void Dispose(bool disposing)
