@@ -53,6 +53,8 @@
       <HintPath>..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0\lib\net472\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.dll</HintPath>
     </Reference>
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
     <Reference Include="System.Web.DynamicData" />
     <Reference Include="System.Web.Entity" />
     <Reference Include="System.Web.ApplicationServices" />
@@ -116,13 +118,16 @@
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
-    <Compile Include="Models\Entities\ChiTietDonHang.cs" />
-    <Compile Include="Models\Entities\DanhMuc.cs" />
-    <Compile Include="Models\Entities\DonHang.cs" />
-    <Compile Include="Models\Entities\NguoiDung.cs" />
-    <Compile Include="Models\Entities\SanPham.cs" />
-    <Compile Include="Models\Entities\ThuongHieu.cs" />
-    <Compile Include="Models\TechStoreDbContext.cs" />
+    <Compile Include="Models\AuditLogs.cs" />
+    <Compile Include="Models\Brands.cs" />
+    <Compile Include="Models\Categories.cs" />
+    <Compile Include="Models\InventoryTransactions.cs" />
+    <Compile Include="Models\OrderDetails.cs" />
+    <Compile Include="Models\Orders.cs" />
+    <Compile Include="Models\Products.cs" />
+    <Compile Include="Models\ProductVariants.cs" />
+    <Compile Include="Models\SageTech.cs" />
+    <Compile Include="Models\Users.cs" />
     <Compile Include="Models\ViewModels\GioHangItem.cs" />
     <Compile Include="Models\ViewModels\LoginViewModel.cs" />
     <Compile Include="Models\ViewModels\RegisterViewModel.cs" />

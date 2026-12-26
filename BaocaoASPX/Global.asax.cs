@@ -14,8 +14,8 @@ namespace BaocaoASPX
             RouteConfig.RegisterRoutes(RouteRegistrationHelper.Routes);
             BundleConfig.RegisterBundles();
 
-            // Cấu hình Entity Framework Code First tự động tạo/cập nhật DB nếu model thay đổi
-            Database.SetInitializer(new CreateDatabaseIfNotExists<TechStoreDbContext>());
+            // Sử dụng database SageTechDB đã được khởi tạo sẵn trên .\SQLEXPRESS
+            Database.SetInitializer<SageTech>(null);
         }
     }
 
