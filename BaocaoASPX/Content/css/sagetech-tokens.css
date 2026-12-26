@@ -153,3 +153,11 @@ html, body {
 	color: var(--c-brown-dark);
 	font-size: 0.88rem;
 }
+
+.st-footer-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	flex-wrap: wrap;
+}

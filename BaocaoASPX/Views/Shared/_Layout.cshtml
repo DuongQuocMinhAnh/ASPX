@@ -22,34 +22,34 @@
 
             <nav class="st-nav" aria-label="Điều hướng chính">
                 <a href="@Url.Action("Index", "Home")">Trang chủ</a>
-                <a href="@Url.Action("Index", "SanPham")">Sản phẩm</a>
-                <a href="@Url.Action("Index", "GioHang")">Giỏ hàng</a>
+                <a href="@Url.Action("Index", "Products")">Sản phẩm</a>
+                <a href="@Url.Action("Index", "Cart")">Giỏ hàng</a>
 
                 @if (Session["UserName"] != null)
                 {
-                    <a href="@Url.Action("LichSuDonHang", "TaiKhoan")">Xin chào, @Session["UserName"]</a>
-                    <a href="@Url.Action("Logout", "TaiKhoan")">Đăng xuất</a>
+                    <a href="@Url.Action("OrderHistory", "Account")">Xin chào, @Session["UserName"]</a>
+                    <a href="@Url.Action("Logout", "Account")">Đăng xuất</a>
                 }
                 else
                 {
-                    <a href="@Url.Action("Login", "TaiKhoan")">Đăng nhập</a>
-                    <a href="@Url.Action("Register", "TaiKhoan")">Đăng ký</a>
+                    <a href="@Url.Action("Login", "Account")">Đăng nhập</a>
+                    <a href="@Url.Action("Register", "Account")">Đăng ký</a>
                 }
             </nav>
 
             <div class="st-header-actions">
-                <form action="@Url.Action("Index", "SanPham")" method="get" style="margin:0;">
-                    <input class="st-search-input" type="search" name="q" value="@Request.QueryString["q"]" placeholder="Tìm thiết bị..." />
+                <form action="@Url.Action("Index", "Products")" method="get" style="margin:0;">
+                    <input class="st-search-input" type="search" name="keyword" value="@Request.QueryString["keyword"]" placeholder="Tìm thiết bị..." />
                 </form>
-                <a class="st-cart-pill" href="@Url.Action("Index", "GioHang")">
+                <a class="st-cart-pill" href="@Url.Action("Index", "Cart")">
                     <span>Giỏ hàng</span>
                     <span class="st-cart-badge" id="stCartCount">@(ViewBag.CartCount ?? 0)</span>
                 </a>
             </div>
         </div>
-
-        @Html.Action("MenuPartial", "Home")
     </header>
+
+    @Html.Action("MenuPartial", "Home")
 
     <main class="st-main">
         <div class="st-container">
