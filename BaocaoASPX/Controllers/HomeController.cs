@@ -1,46 +1,32 @@
-using System.Linq;
 using System.Web.Mvc;
-using BaocaoASPX.Models;
 
 namespace BaocaoASPX.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly TechStoreDbContext _db = new TechStoreDbContext();
-
+        // GET: Home
+        // TODO (Ngày 3): Lấy danh sách sản phẩm nổi bật bằng LINQ từ SageTech DbContext
         public ActionResult Index()
         {
-            var sanPhamNoiBat = _db.SanPhams
-                .Where(s => s.TrangThai)
-                .OrderByDescending(s => s.NgayTao)
-                .Take(8)
-                .ToList();
-            return View(sanPhamNoiBat);
+            return View();
         }
 
         [ChildActionOnly]
         public ActionResult MenuPartial()
         {
-            var danhMucs = _db.DanhMucs.ToList();
-            return PartialView("_MenuPartial", danhMucs);
+            return PartialView("_MenuPartial");
         }
 
         public ActionResult About()
         {
-            ViewBag.Message = "Giới thiệu TechStore - Cửa hàng công nghệ chính hãng.";
+            ViewBag.Message = "Giới thiệu SageTech - Cửa hàng công nghệ chính hãng.";
             return View();
         }
 
         public ActionResult Contact()
         {
-            ViewBag.Message = "Liên hệ với TechStore.";
+            ViewBag.Message = "Liên hệ với SageTech.";
             return View();
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _db.Dispose();
-            base.Dispose(disposing);
         }
     }
 }
