@@ -131,7 +131,8 @@
     <Compile Include="Models\Orders.cs" />
     <Compile Include="Models\Products.cs" />
     <Compile Include="Models\ProductVariants.cs" />
-    <Compile Include="Models\SageTech.cs" />
+    <Compile Include="Models\SageTechDbContext.cs" />
+    <Compile Include="Models\SageTechDbInitializer.cs" />
     <Compile Include="Models\Users.cs" />
     <Compile Include="Models\ViewModels\GioHangItem.cs" />
     <Compile Include="Models\ViewModels\LoginViewModel.cs" />

@@ -1,14 +1,12 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BaocaoASPX.Models
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-    using System.Data.Entity.Spatial;
-
-    public partial class Products
+    [Table("Products")]
+    public class Products
     {
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
         public Products()
         {
             ProductVariants = new HashSet<ProductVariants>();
@@ -34,6 +32,7 @@ namespace BaocaoASPX.Models
 
         public string SpecsJson { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal VatRate { get; set; }
 
         [StringLength(100)]
@@ -47,11 +46,12 @@ namespace BaocaoASPX.Models
 
         public bool IsActive { get; set; }
 
+        [ForeignKey("BrandId")]
         public virtual Brands Brands { get; set; }
 
+        [ForeignKey("CategoryId")]
         public virtual Categories Categories { get; set; }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<ProductVariants> ProductVariants { get; set; }
     }
 }

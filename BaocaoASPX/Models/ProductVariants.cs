@@ -1,14 +1,12 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BaocaoASPX.Models
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-    using System.Data.Entity.Spatial;
-
-    public partial class ProductVariants
+    [Table("ProductVariants")]
+    public class ProductVariants
     {
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
         public ProductVariants()
         {
             InventoryTransactions = new HashSet<InventoryTransactions>();
@@ -22,6 +20,7 @@ namespace BaocaoASPX.Models
 
         [Required]
         [StringLength(60)]
+        [Index("IX_ProductVariants_SKU", IsUnique = true)]
         public string SKU { get; set; }
 
         [StringLength(50)]
@@ -36,8 +35,10 @@ namespace BaocaoASPX.Models
         [StringLength(20)]
         public string TintHex { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal CostPrice { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal SalePriceInclVat { get; set; }
 
         public int StockQty { get; set; }
@@ -47,12 +48,11 @@ namespace BaocaoASPX.Models
 
         public bool IsActive { get; set; }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<InventoryTransactions> InventoryTransactions { get; set; }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<OrderDetails> OrderDetails { get; set; }
 
+        [ForeignKey("ProductId")]
         public virtual Products Products { get; set; }
     }
 }

@@ -1,12 +1,11 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BaocaoASPX.Models
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-    using System.Data.Entity.Spatial;
-
-    public partial class AuditLogs
+    [Table("AuditLogs")]
+    public class AuditLogs
     {
         [Key]
         public int LogId { get; set; }
@@ -26,6 +25,7 @@ namespace BaocaoASPX.Models
 
         public DateTime CreatedAt { get; set; }
 
+        [ForeignKey("AdminUserId")]
         public virtual Users Users { get; set; }
     }
 }

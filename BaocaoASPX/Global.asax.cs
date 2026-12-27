@@ -14,8 +14,8 @@ namespace BaocaoASPX
             RouteConfig.RegisterRoutes(RouteRegistrationHelper.Routes);
             BundleConfig.RegisterBundles();
 
-            // Sử dụng database SageTechDB đã được khởi tạo sẵn trên .\SQLEXPRESS
-            Database.SetInitializer<SageTech>(null);
+            // EF Code First: tự tạo database SageTechDB và seed dữ liệu mẫu nếu chưa tồn tại
+            Database.SetInitializer(new SageTechDbInitializer());
         }
     }
 

@@ -1,12 +1,11 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BaocaoASPX.Models
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-    using System.Data.Entity.Spatial;
-
-    public partial class InventoryTransactions
+    [Table("InventoryTransactions")]
+    public class InventoryTransactions
     {
         [Key]
         public int TransId { get; set; }
@@ -21,6 +20,7 @@ namespace BaocaoASPX.Models
 
         public int Quantity { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal UnitCost { get; set; }
 
         [StringLength(60)]
@@ -28,8 +28,10 @@ namespace BaocaoASPX.Models
 
         public DateTime CreatedAt { get; set; }
 
+        [ForeignKey("VariantId")]
         public virtual ProductVariants ProductVariants { get; set; }
 
+        [ForeignKey("CreatedByAdminId")]
         public virtual Users Users { get; set; }
     }
 }

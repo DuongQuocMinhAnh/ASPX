@@ -1,13 +1,10 @@
-using System;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Data.Entity;
-using System.Linq;
 
 namespace BaocaoASPX.Models
 {
-    public partial class SageTech : DbContext
+    public class SageTechDbContext : DbContext
     {
-        public SageTech()
+        public SageTechDbContext()
             : base("name=SageTech")
         {
         }
@@ -24,6 +21,7 @@ namespace BaocaoASPX.Models
 
         protected override void OnModelCreating(DbModelBuilder modelBuilder)
         {
+            // Tắt cascade delete để bảo toàn chứng từ kế toán và lịch sử đơn hàng
             modelBuilder.Entity<Brands>()
                 .HasMany(e => e.Products)
                 .WithRequired(e => e.Brands)
@@ -33,14 +31,6 @@ namespace BaocaoASPX.Models
                 .HasMany(e => e.Products)
                 .WithRequired(e => e.Categories)
                 .WillCascadeOnDelete(false);
-
-            modelBuilder.Entity<OrderDetails>()
-                .Property(e => e.VatRateAtSale)
-                .HasPrecision(5, 2);
-
-            modelBuilder.Entity<Products>()
-                .Property(e => e.VatRate)
-                .HasPrecision(5, 2);
 
             modelBuilder.Entity<Products>()
                 .HasMany(e => e.ProductVariants)
@@ -73,6 +63,51 @@ namespace BaocaoASPX.Models
                 .HasMany(e => e.Orders)
                 .WithRequired(e => e.Users)
                 .WillCascadeOnDelete(false);
+
+            // Cấu hình độ chính xác decimal cho thuế suất và tiền tệ
+            modelBuilder.Entity<Products>()
+                .Property(e => e.VatRate)
+                .HasPrecision(5, 2);
+
+            modelBuilder.Entity<OrderDetails>()
+                .Property(e => e.VatRateAtSale)
+                .HasPrecision(5, 2);
+
+            modelBuilder.Entity<OrderDetails>()
+                .Property(e => e.UnitPriceInclVatAtSale)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<OrderDetails>()
+                .Property(e => e.CostPriceAtSale)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<ProductVariants>()
+                .Property(e => e.CostPrice)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<ProductVariants>()
+                .Property(e => e.SalePriceInclVat)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Orders>()
+                .Property(e => e.TotalBeforeVat)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Orders>()
+                .Property(e => e.TotalVat)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Orders>()
+                .Property(e => e.DiscountAmount)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<Orders>()
+                .Property(e => e.GrandTotal)
+                .HasPrecision(18, 2);
+
+            modelBuilder.Entity<InventoryTransactions>()
+                .Property(e => e.UnitCost)
+                .HasPrecision(18, 2);
         }
     }
 }

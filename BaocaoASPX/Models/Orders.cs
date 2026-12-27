@@ -1,14 +1,13 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BaocaoASPX.Models
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-    using System.Data.Entity.Spatial;
-
-    public partial class Orders
+    [Table("Orders")]
+    public class Orders
     {
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2214:DoNotCallOverridableMethodsInConstructors")]
         public Orders()
         {
             OrderDetails = new HashSet<OrderDetails>();
@@ -19,6 +18,7 @@ namespace BaocaoASPX.Models
 
         [Required]
         [StringLength(40)]
+        [Index("IX_Orders_OrderCode", IsUnique = true)]
         public string OrderCode { get; set; }
 
         public DateTime CreatedAt { get; set; }
@@ -37,12 +37,16 @@ namespace BaocaoASPX.Models
         [StringLength(300)]
         public string Address { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal TotalBeforeVat { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal TotalVat { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal DiscountAmount { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal GrandTotal { get; set; }
 
         [Required]
@@ -71,9 +75,9 @@ namespace BaocaoASPX.Models
         [StringLength(60)]
         public string InvoiceNo { get; set; }
 
-        [System.Diagnostics.CodeAnalysis.SuppressMessage("Microsoft.Usage", "CA2227:CollectionPropertiesShouldBeReadOnly")]
         public virtual ICollection<OrderDetails> OrderDetails { get; set; }
 
+        [ForeignKey("UserId")]
         public virtual Users Users { get; set; }
     }
 }

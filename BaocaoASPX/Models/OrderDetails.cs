@@ -1,12 +1,10 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace BaocaoASPX.Models
 {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel.DataAnnotations;
-    using System.ComponentModel.DataAnnotations.Schema;
-    using System.Data.Entity.Spatial;
-
-    public partial class OrderDetails
+    [Table("OrderDetails")]
+    public class OrderDetails
     {
         [Key]
         public int OrderDetailId { get; set; }
@@ -25,14 +23,19 @@ namespace BaocaoASPX.Models
 
         public int Quantity { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal UnitPriceInclVatAtSale { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal CostPriceAtSale { get; set; }
 
+        [Column(TypeName = "decimal")]
         public decimal VatRateAtSale { get; set; }
 
+        [ForeignKey("OrderId")]
         public virtual Orders Orders { get; set; }
 
+        [ForeignKey("VariantId")]
         public virtual ProductVariants ProductVariants { get; set; }
     }
 }
