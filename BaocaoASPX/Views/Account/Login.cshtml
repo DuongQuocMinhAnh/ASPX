@@ -18,9 +18,9 @@
                 @Html.ValidationMessageFor(m => m.Email)
             </div>
             <div class="ed-form-group">
-                @Html.LabelFor(m => m.MatKhau, "Mật khẩu", new { @class = "ed-label" })
-                @Html.PasswordFor(m => m.MatKhau, new { @class = "ed-input", placeholder = "••••••" })
-                @Html.ValidationMessageFor(m => m.MatKhau)
+                @Html.LabelFor(m => m.Password, "Mật khẩu", new { @class = "ed-label" })
+                @Html.PasswordFor(m => m.Password, new { @class = "ed-input", placeholder = "••••••" })
+                @Html.ValidationMessageFor(m => m.Password)
             </div>
             <button type="submit" class="ed-btn-espresso" style="width:100%;margin-top:8px;">Đăng nhập &rarr;</button>
         }
