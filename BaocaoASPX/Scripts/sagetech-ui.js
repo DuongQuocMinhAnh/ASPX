@@ -159,9 +159,82 @@
     try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch {}
     updateCartBadge();
   }
-  function updateCartBadge() {
+  function updateCartBadge(shouldPop) {
     const el = document.getElementById("stCartCount");
-    if (el) el.textContent = loadCart().reduce((s, x) => s + x.qty, 0);
+    if (!el) return;
+    el.textContent = loadCart().reduce((s, x) => s + x.qty, 0);
+    if (shouldPop) {
+      el.classList.remove("pop");
+      void el.offsetWidth;
+      el.classList.add("pop");
+    }
+  }
+
+  let _revealObserver = null;
+  function initScrollReveal(scope) {
+    const root = scope || document;
+    const nodes = root.querySelectorAll(".ed-reveal:not(.is-visible)");
+    if (!nodes.length) return;
+    if (!("IntersectionObserver" in window)) {
+      nodes.forEach(n => n.classList.add("is-visible"));
+      return;
+    }
+    if (!_revealObserver) {
+      _revealObserver = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -30px 0px" });
+    }
+    nodes.forEach(n => _revealObserver.observe(n));
+  }
+
+  function initHeroParallax(stageEl) {
+    if (!stageEl || !window.matchMedia || !window.matchMedia("(pointer: fine)").matches) return;
+    let rafId = null;
+    let tx = 0, ty = 0, cx = 0, cy = 0;
+    function tick() {
+      cx += (tx - cx) * 0.08;
+      cy += (ty - cy) * 0.08;
+      stageEl.style.setProperty("--px", cx.toFixed(2) + "px");
+      stageEl.style.setProperty("--py", cy.toFixed(2) + "px");
+      if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = null;
+      }
+    }
+    stageEl.addEventListener("pointermove", e => {
+      const rect = stageEl.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      tx = nx * 24;
+      ty = ny * 16;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }, { passive: true });
+    stageEl.addEventListener("pointerleave", () => {
+      tx = 0; ty = 0;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    });
+  }
+
+  function getVariantBg(product, variant) {
+    if (!variant || !variant.hex) return product.heroBg;
+    return `radial-gradient(circle at 50% 42%, ${variant.hex}55 0%, rgba(0,0,0,0) 56%), ${product.heroBg}`;
+  }
+
+  function replayAnim(el, cls) {
+    if (!el) return;
+    el.classList.remove("is-entering-next", "is-entering-prev", "is-entering-variant", "tick");
+    if (el._animTimer) clearTimeout(el._animTimer);
+    void el.offsetWidth;
+    if (cls) {
+      el.classList.add(cls);
+      el._animTimer = setTimeout(() => el.classList.remove(cls), 720);
+    }
   }
   function fmtVND(n) { return Math.round(n).toLocaleString("vi-VN") + " ₫"; }
   function extractVat(priceInclVat, vatRate) {
@@ -228,11 +301,13 @@
     PRODUCTS, ORDERS, USERS, AUDIT_LOGS,
     fmtVND, extractVat, deviceArtSVG, showToast,
     loadCart, saveCart, updateCartBadge,
+    initScrollReveal, initHeroParallax, getVariantBg, replayAnim,
     addToCart: function (productId, variantIdx) {
       const cart = loadCart();
       const ex = cart.find(c => c.productId === productId && c.variantIdx === variantIdx);
       if (ex) ex.qty++; else cart.push({ productId, variantIdx, qty: 1 });
       saveCart(cart);
+      updateCartBadge(true);
       const p = PRODUCTS.find(x => x.id === productId);
       const v = p ? (p.variants[variantIdx] || p.variants[0]) : null;
       if (p && v) showToast(`Đã thêm ${p.name} (${v.cap} • ${v.color}) vào giỏ`);
@@ -240,7 +315,8 @@
   };
 
   document.addEventListener("DOMContentLoaded", function () {
-    updateCartBadge();
+    updateCartBadge(false);
+    initScrollReveal(document);
     const hdr = document.querySelector(".st-header.st-header-hero");
     if (hdr) {
       const hero = document.getElementById("heroStage");
