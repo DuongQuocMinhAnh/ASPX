@@ -22,9 +22,9 @@
         "Kết nối": "5G, eSIM, IP68"
       },
       variants: [
-        { sku: "IP16PM-256-TITAN", cap: "256GB", color: "Titan Sa Mạc", hex: "#B08D6E", price: 32990000, cost: 27400000, stock: 12 },
-        { sku: "IP16PM-512-BLACK", cap: "512GB", color: "Titan Đen", hex: "#3A3C3B", price: 38990000, cost: 32500000, stock: 5 },
-        { sku: "IP16PM-1TB-NATURAL", cap: "1TB", color: "Titan Tự Nhiên", hex: "#9E9B94", price: 44990000, cost: 37800000, stock: 3 }
+        { variantId: 1, sku: "IP16PM-256-TITAN", cap: "256GB", color: "Titan Sa Mạc", hex: "#B08D6E", price: 32990000, cost: 27400000, stock: 12 },
+        { variantId: 2, sku: "IP16PM-512-BLACK", cap: "512GB", color: "Titan Đen", hex: "#3A3C3B", price: 38990000, cost: 32500000, stock: 5 },
+        { variantId: 3, sku: "IP16PM-1TB-NATURAL", cap: "1TB", color: "Titan Tự Nhiên", hex: "#9E9B94", price: 44990000, cost: 37800000, stock: 3 }
       ]
     },
     {
@@ -49,8 +49,8 @@
         "Kết nối": "5G, 2 SIM, S-Pen, IP68"
       },
       variants: [
-        { sku: "S25U-256-SAGE", cap: "256GB", color: "Xanh Titan", hex: "#6C8480", price: 29990000, cost: 24200000, stock: 10 },
-        { sku: "S25U-512-BRONZE", cap: "512GB", color: "Nâu Titan", hex: "#8B6B4F", price: 33490000, cost: 27200000, stock: 6 }
+        { variantId: 4, sku: "S25U-256-SAGE", cap: "256GB", color: "Xanh Titan", hex: "#6C8480", price: 29990000, cost: 24200000, stock: 10 },
+        { variantId: 5, sku: "S25U-512-BRONZE", cap: "512GB", color: "Nâu Titan", hex: "#8B6B4F", price: 33490000, cost: 27200000, stock: 6 }
       ]
     },
     {
@@ -75,8 +75,8 @@
         "Kết nối": "2x Thunderbolt / Wi-Fi 6E"
       },
       variants: [
-        { sku: "MBA-M3-16-512-SIL", cap: "16GB / 512GB", color: "Bạc (Silver)", hex: "#C8CCC8", price: 31990000, cost: 26800000, stock: 14 },
-        { sku: "MBA-M3-24-512-STAR", cap: "24GB / 512GB", color: "Ánh Sao", hex: "#C8BEA8", price: 36990000, cost: 31200000, stock: 4 }
+        { variantId: 6, sku: "MBA-M3-16-512-SIL", cap: "16GB / 512GB", color: "Bạc (Silver)", hex: "#C8CCC8", price: 31990000, cost: 26800000, stock: 14 },
+        { variantId: 7, sku: "MBA-M3-24-512-STAR", cap: "24GB / 512GB", color: "Ánh Sao", hex: "#C8BEA8", price: 36990000, cost: 31200000, stock: 4 }
       ]
     },
     {
@@ -101,8 +101,8 @@
         "Kết nối": "2x Thunderbolt 4, HDMI 2.1"
       },
       variants: [
-        { sku: "ZB14-16-512-FOG", cap: "16GB / 512GB", color: "Bạc Sương", hex: "#B9C0B8", price: 27490000, cost: 22900000, stock: 7 },
-        { sku: "ZB14-32-1TB-UMBER", cap: "32GB / 1TB", color: "Nâu Tro", hex: "#6F5B4A", price: 32990000, cost: 27600000, stock: 4 }
+        { variantId: 8, sku: "ZB14-16-512-FOG", cap: "16GB / 512GB", color: "Bạc Sương", hex: "#B9C0B8", price: 27490000, cost: 22900000, stock: 7 },
+        { variantId: 9, sku: "ZB14-32-1TB-UMBER", cap: "32GB / 1TB", color: "Nâu Tro", hex: "#6F5B4A", price: 32990000, cost: 27600000, stock: 4 }
       ]
     },
     {
@@ -122,8 +122,8 @@
         "Kết nối": "2x USB-C, 1x USB-A"
       },
       variants: [
-        { sku: "ANK-65W-BLK", cap: "65W (3 cổng)", color: "Đen Nhám", hex: "#383B39", price: 990000, cost: 660000, stock: 24 },
-        { sku: "ANK-65W-BRN", cap: "65W (3 cổng)", color: "Nâu Cát", hex: "#97887A", price: 1050000, cost: 690000, stock: 18 }
+        { variantId: 10, sku: "ANK-65W-BLK", cap: "65W (3 cổng)", color: "Đen Nhám", hex: "#383B39", price: 990000, cost: 660000, stock: 24 },
+        { variantId: 11, sku: "ANK-65W-BRN", cap: "65W (3 cổng)", color: "Nâu Cát", hex: "#97887A", price: 1050000, cost: 690000, stock: 18 }
       ]
     }
   ];

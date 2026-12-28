@@ -223,7 +223,7 @@
         document.getElementById("heroSub").textContent = `${p.brand} · ${v.cap} · ${v.color}`;
         document.getElementById("heroCounter").textContent = `${pad2(idx + 1)} / ${pad2(products.length)}`;
 
-        const detailUrl = `@Url.Action("Details", "Products")/${p.id}?v=${vIdx}`;
+        const detailUrl = `@Url.Action("Details", "Products")/${p.id}?variantId=${v.variantId}`;
         const heroDev = document.getElementById("heroDevice");
         heroDev.innerHTML = ui.deviceArtSVG(p.category, v.hex, 1.16, 0);
         heroDev.onclick = () => { location.href = detailUrl; };

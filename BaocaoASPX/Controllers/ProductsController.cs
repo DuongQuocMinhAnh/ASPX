@@ -195,8 +195,8 @@ namespace BaocaoASPX.Controllers
             }
             else if (v.HasValue)
             {
-                selectedVariant = activeVariants.FirstOrDefault(x => x.VariantId == v.Value)
-                    ?? (v.Value >= 0 && v.Value < activeVariants.Count ? activeVariants[v.Value] : null);
+                selectedVariant = (v.Value >= 0 && v.Value < activeVariants.Count ? activeVariants[v.Value] : null)
+                    ?? activeVariants.FirstOrDefault(x => x.VariantId == v.Value);
             }
 
             if (selectedVariant == null)

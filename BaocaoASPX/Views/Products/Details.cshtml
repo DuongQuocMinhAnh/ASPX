@@ -15,8 +15,15 @@
     const idFromUrl = Number(parts[parts.length - 1]);
     const product = ui.PRODUCTS.find(p => p.id === idFromUrl) || ui.PRODUCTS[0];
     const params = new URLSearchParams(location.search);
-    let vIdx = Math.min(Number(params.get("v") || 0), product.variants.length - 1);
-    if (isNaN(vIdx) || vIdx < 0) vIdx = 0;
+    const paramVariantId = Number(params.get("variantId"));
+    const paramLegacyIdx = params.has("v") ? Number(params.get("v")) : NaN;
+    let vIdx = 0;
+    if (!isNaN(paramVariantId) && paramVariantId > 0) {
+        const found = product.variants.findIndex(x => x.variantId === paramVariantId);
+        if (found >= 0) vIdx = found;
+    } else if (!isNaN(paramLegacyIdx) && paramLegacyIdx >= 0 && paramLegacyIdx < product.variants.length) {
+        vIdx = paramLegacyIdx;
+    }
     let angle = 0;
 
     const ANGLES = ["Mặt trước", "Camera", "Cạnh nghiêng", "Mặt lưng", "Chi tiết", "Hộp máy"];
