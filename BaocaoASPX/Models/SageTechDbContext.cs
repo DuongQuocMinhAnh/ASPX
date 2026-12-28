@@ -59,6 +59,11 @@ namespace BaocaoASPX.Models
                 .HasForeignKey(e => e.CreatedByAdminId)
                 .WillCascadeOnDelete(false);
 
+            modelBuilder.Entity<Orders>()
+                .HasMany(e => e.OrderDetails)
+                .WithRequired(e => e.Orders)
+                .WillCascadeOnDelete(false);
+
             modelBuilder.Entity<Users>()
                 .HasMany(e => e.Orders)
                 .WithRequired(e => e.Users)

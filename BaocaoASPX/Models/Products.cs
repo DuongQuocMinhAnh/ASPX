@@ -21,6 +21,7 @@ namespace BaocaoASPX.Models
 
         [Required]
         [StringLength(220)]
+        [Index("IX_Products_Slug", IsUnique = true)]
         public string Slug { get; set; }
 
         public int CategoryId { get; set; }
