@@ -15,10 +15,12 @@ namespace BaocaoASPX.Models
         [Key]
         public int BrandId { get; set; }
 
-        [Required]
-        [StringLength(100)]
+        [Required(ErrorMessage = "Vui lòng nhập tên thương hiệu")]
+        [StringLength(100, ErrorMessage = "Tên thương hiệu không được vượt quá 100 ký tự")]
+        [Display(Name = "Thương hiệu")]
         public string BrandName { get; set; }
 
+        [Display(Name = "Hiển thị")]
         public bool IsActive { get; set; }
 
         public virtual ICollection<Products> Products { get; set; }

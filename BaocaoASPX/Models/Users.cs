@@ -18,24 +18,30 @@ namespace BaocaoASPX.Models
         [Key]
         public int UserId { get; set; }
 
-        [Required]
-        [StringLength(120)]
+        [Required(ErrorMessage = "Vui lòng nhập họ và tên")]
+        [StringLength(120, MinimumLength = 2, ErrorMessage = "Họ và tên phải từ 2 đến 120 ký tự")]
+        [Display(Name = "Họ và tên")]
         public string FullName { get; set; }
 
-        [Required]
-        [StringLength(150)]
+        [Required(ErrorMessage = "Vui lòng nhập Email")]
+        [EmailAddress(ErrorMessage = "Email không đúng định dạng")]
+        [StringLength(150, ErrorMessage = "Email không được vượt quá 150 ký tự")]
         [Index("IX_Users_Email", IsUnique = true)]
+        [Display(Name = "Email")]
         public string Email { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Mật khẩu không được để trống")]
         [StringLength(255)]
         public string PasswordHash { get; set; }
 
-        [StringLength(15)]
+        [StringLength(15, ErrorMessage = "Số điện thoại không được vượt quá 15 ký tự")]
+        [RegularExpression(@"^0\d{9}$", ErrorMessage = "Số điện thoại VN phải gồm 10 chữ số và bắt đầu bằng 0")]
+        [Display(Name = "Số điện thoại")]
         public string Phone { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Vui lòng chọn vai trò")]
         [StringLength(20)]
+        [Display(Name = "Vai trò")]
         public string Role { get; set; }
 
         public bool IsActive { get; set; }
