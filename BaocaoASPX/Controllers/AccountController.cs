@@ -1,4 +1,5 @@
 using System;
+using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Web.Mvc;
@@ -58,18 +59,21 @@ namespace BaocaoASPX.Controllers
             // Lưu thông tin phiên làm việc (giữ nguyên Session["Cart"] khi đi từ Giỏ hàng -> Checkout)
             Session["UserId"] = user.UserId;
             Session["UserEmail"] = user.Email;
+            Session["UserName"] = user.FullName; // Khớp _Layout.cshtml
             Session["FullName"] = user.FullName;
+            Session["UserRole"] = user.Role;
             Session["Role"] = user.Role;
 
-            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-            {
-                return Redirect(returnUrl);
-            }
-
+            // Theo đặc tả US-U01: Admin đăng nhập tự chuyển về /Admin/Dashboard
             if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(user.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase))
             {
                 return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            }
+
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return Redirect(returnUrl);
             }
 
             return RedirectToAction("Index", "Home");
@@ -143,6 +147,121 @@ namespace BaocaoASPX.Controllers
             Session.Clear();
             Session.Abandon();
             return RedirectToAction("Index", "Home");
+        }
+
+        // GET: /Account/OrderHistory
+        [Authorize]
+        public ActionResult OrderHistory()
+        {
+            var currentUser = GetCurrentUser();
+            if (currentUser == null)
+            {
+                FormsAuthentication.SignOut();
+                return RedirectToAction("Login", new { returnUrl = Url.Action("OrderHistory", "Account") });
+            }
+
+            var orders = _db.Orders
+                .AsNoTracking()
+                .Include(o => o.OrderDetails)
+                .Where(o => o.UserId == currentUser.UserId)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToList();
+
+            return View(orders);
+        }
+
+        // POST: /Account/CancelOrder
+        // User chỉ được tự hủy đơn khi trạng thái còn "Chờ xác nhận" -> hoàn kho và ghi sổ kho trong Transaction
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult CancelOrder(int orderId)
+        {
+            var currentUser = GetCurrentUser();
+            if (currentUser == null)
+            {
+                FormsAuthentication.SignOut();
+                return RedirectToAction("Login");
+            }
+
+            using (var tx = _db.Database.BeginTransaction())
+            {
+                try
+                {
+                    var order = _db.Orders
+                        .Include(o => o.OrderDetails)
+                        .FirstOrDefault(o => o.OrderId == orderId && o.UserId == currentUser.UserId);
+
+                    if (order == null)
+                    {
+                        TempData["Error"] = "Không tìm thấy đơn hàng.";
+                        return RedirectToAction("OrderHistory");
+                    }
+
+                    bool canCancel = string.Equals(order.OrderStatus, "Chờ xác nhận", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(order.OrderStatus, "Pending", StringComparison.OrdinalIgnoreCase);
+
+                    if (!canCancel)
+                    {
+                        TempData["Error"] = "Chỉ có thể hủy đơn hàng ở trạng thái Chờ xác nhận.";
+                        return RedirectToAction("OrderHistory");
+                    }
+
+                    order.OrderStatus = "Đã hủy";
+
+                    foreach (var detail in order.OrderDetails)
+                    {
+                        var variant = _db.ProductVariants.Find(detail.VariantId);
+                        if (variant != null)
+                        {
+                            variant.StockQty += detail.Quantity;
+
+                            _db.InventoryTransactions.Add(new InventoryTransactions
+                            {
+                                VariantId = variant.VariantId,
+                                CreatedByAdminId = currentUser.UserId,
+                                Type = "RETURN",
+                                Quantity = detail.Quantity, // Luôn dương (>= 1) để khớp Data Annotation bên Model
+                                UnitCost = detail.CostPriceAtSale,
+                                ReferenceCode = order.OrderCode,
+                                CreatedAt = DateTime.Now
+                            });
+                        }
+                    }
+
+                    _db.SaveChanges();
+                    tx.Commit();
+                    TempData["Success"] = $"Đã hủy đơn hàng {order.OrderCode} và hoàn trả tồn kho.";
+                }
+                catch (Exception)
+                {
+                    tx.Rollback();
+                    TempData["Error"] = "Có lỗi xảy ra khi hủy đơn hàng. Vui lòng thử lại.";
+                }
+            }
+
+            return RedirectToAction("OrderHistory");
+        }
+
+        private Users GetCurrentUser()
+        {
+            string email = (User != null && User.Identity != null ? User.Identity.Name : string.Empty).Trim().ToLower();
+            if (string.IsNullOrEmpty(email))
+            {
+                return null;
+            }
+
+            var user = _db.Users.FirstOrDefault(u => u.Email.ToLower() == email && !u.IsDeleted && u.IsActive);
+            if (user != null)
+            {
+                Session["UserId"] = user.UserId;
+                Session["UserEmail"] = user.Email;
+                Session["UserName"] = user.FullName;
+                Session["FullName"] = user.FullName;
+                Session["UserRole"] = user.Role;
+                Session["Role"] = user.Role;
+            }
+            return user;
         }
 
         private string GetFirstModelError()

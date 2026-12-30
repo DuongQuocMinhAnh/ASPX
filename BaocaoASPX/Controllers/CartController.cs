@@ -189,6 +189,21 @@ namespace BaocaoASPX.Controllers
             return HandleCartResult(false, "Không tìm thấy sản phẩm cần xóa.", cart);
         }
 
+        // Alias giữ tương thích với tên action cũ RemoveFromCart
+        [HttpPost]
+        public ActionResult RemoveFromCart(int variantId)
+        {
+            return Remove(variantId);
+        }
+
+        // GET: /Cart/GetCartCount
+        [HttpGet]
+        public ActionResult GetCartCount()
+        {
+            var cart = GetCart();
+            return Json(new { count = cart.Sum(i => i.Quantity) }, JsonRequestBehavior.AllowGet);
+        }
+
         private List<GioHangItem> GetCart()
         {
             var cart = Session[CartSessionKey] as List<GioHangItem>;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.Data.Entity.Validation;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Net.Mail;
@@ -114,9 +115,9 @@ namespace BaocaoASPX.Controllers
             string address = (form["address"] ?? string.Empty).Trim();
             string rawPaymentMethod = (form["paymentMethod"] ?? "COD").Trim();
 
-            if (string.IsNullOrEmpty(customerName) || customerName.Length > 120)
+            if (string.IsNullOrEmpty(customerName) || customerName.Length < 2 || customerName.Length > 120)
             {
-                TempData["Error"] = "Vui lòng nhập họ tên người nhận hợp lệ (tối đa 120 ký tự).";
+                TempData["Error"] = "Vui lòng nhập họ tên người nhận hợp lệ (từ 2 đến 120 ký tự).";
                 return RedirectToAction("Index");
             }
             phone = Regex.Replace(phone, @"[\s\.-]+", string.Empty);
@@ -126,9 +127,9 @@ namespace BaocaoASPX.Controllers
                 return RedirectToAction("Index");
             }
 
-            if (string.IsNullOrEmpty(address) || address.Length > 300)
+            if (string.IsNullOrEmpty(address) || address.Length < 5 || address.Length > 300)
             {
-                TempData["Error"] = "Vui lòng nhập địa chỉ giao hàng (tối đa 300 ký tự).";
+                TempData["Error"] = "Vui lòng nhập địa chỉ giao hàng đầy đủ (từ 5 đến 300 ký tự).";
                 return RedirectToAction("Index");
             }
 
@@ -158,9 +159,9 @@ namespace BaocaoASPX.Controllers
                 companyName = (form["companyName"] ?? string.Empty).Trim();
                 invoiceEmail = (form["invoiceEmail"] ?? string.Empty).Trim();
 
-                if (string.IsNullOrEmpty(taxCode) || taxCode.Length > 20)
+                if (string.IsNullOrEmpty(taxCode) || !Regex.IsMatch(taxCode, @"^\d{10}(\d{3})?$"))
                 {
-                    TempData["Error"] = "Vui lòng nhập mã số thuế hợp lệ (tối đa 20 ký tự).";
+                    TempData["Error"] = "Mã số thuế phải gồm đúng 10 hoặc 13 chữ số.";
                     return RedirectToAction("Index");
                 }
 
@@ -248,8 +249,8 @@ namespace BaocaoASPX.Controllers
                 DiscountAmount = discountAmount,
                 GrandTotal = grandTotal,
                 PaymentMethod = paymentMethod,
-                OrderStatus = "Pending",
-                PaymentStatus = paymentMethod == "VietQR" ? "AwaitingTransfer" : "Unpaid",
+                OrderStatus = "Chờ xác nhận",
+                PaymentStatus = paymentMethod == "VietQR" ? "Chờ chuyển khoản" : "Chưa thanh toán",
                 RequireVatInvoice = requireVatInvoice,
                 TaxCode = taxCode,
                 CompanyName = companyName,
@@ -269,8 +270,7 @@ namespace BaocaoASPX.Controllers
                     _db.Orders.Add(order);
                     _db.SaveChanges();
 
-                    // Phương án A: trừ kho nguyên tử ngay khi đặt để chống bán vượt tồn kho.
-                    // (Nếu nhóm chốt Phương án B - chờ Admin duyệt mới trừ kho - thì comment khối foreach này.)
+                    // Phương án A: trừ kho nguyên tử ngay khi đặt để chống bán vượt tồn kho + ghi sổ kho InventoryTransactions.
                     foreach (var detail in orderDetails)
                     {
                         int affected = _db.Database.ExecuteSqlCommand(
@@ -284,9 +284,31 @@ namespace BaocaoASPX.Controllers
                             TempData["Error"] = $"Sản phẩm {detail.SkuSnapshot} vừa hết hàng hoặc không đủ số lượng. Đơn hàng chưa được tạo.";
                             return RedirectToAction("Index", "Cart");
                         }
+
+                        _db.InventoryTransactions.Add(new InventoryTransactions
+                        {
+                            VariantId = detail.VariantId,
+                            CreatedByAdminId = currentUser.UserId,
+                            Type = "EXPORT",
+                            Quantity = detail.Quantity, // Luôn dương (>= 1) để khớp Data Annotation bên Model
+                            UnitCost = detail.CostPriceAtSale,
+                            ReferenceCode = order.OrderCode,
+                            CreatedAt = DateTime.Now
+                        });
                     }
 
+                    _db.SaveChanges();
                     tx.Commit();
+                }
+                catch (DbEntityValidationException ex)
+                {
+                    tx.Rollback();
+                    string firstErr = ex.EntityValidationErrors
+                        .SelectMany(e => e.ValidationErrors)
+                        .Select(e => e.ErrorMessage)
+                        .FirstOrDefault();
+                    TempData["Error"] = firstErr ?? "Dữ liệu đơn hàng không hợp lệ. Vui lòng kiểm tra lại.";
+                    return RedirectToAction("Index");
                 }
                 catch (Exception)
                 {
@@ -330,9 +352,20 @@ namespace BaocaoASPX.Controllers
                 return RedirectToAction("Index", "Home");
             }
 
+            bool isVietQr = string.Equals(order.PaymentMethod, "VietQR", StringComparison.OrdinalIgnoreCase);
             ViewBag.OrderCode = order.OrderCode;
-            ViewBag.IsVietQR = string.Equals(order.PaymentMethod, "VietQR", StringComparison.OrdinalIgnoreCase);
+            ViewBag.IsVietQR = isVietQr;
             ViewBag.GrandTotal = order.GrandTotal;
+
+            if (isVietQr)
+            {
+                long amount = (long)Math.Round(order.GrandTotal, 0, MidpointRounding.AwayFromZero);
+                string addInfo = Uri.EscapeDataString(order.OrderCode);
+                ViewBag.VietQrUrl = $"https://img.vietqr.io/image/MB-0901000001-compact2.png?amount={amount}&addInfo={addInfo}&accountName=SAGETECH";
+                ViewBag.BankName = "MB Bank";
+                ViewBag.AccountNumber = "0901000001";
+                ViewBag.AccountName = "CONG TY SAGETECH";
+            }
 
             return View(order);
         }
@@ -350,7 +383,9 @@ namespace BaocaoASPX.Controllers
             {
                 Session["UserId"] = user.UserId;
                 Session["UserEmail"] = user.Email;
+                Session["UserName"] = user.FullName; // Khớp _Layout.cshtml
                 Session["FullName"] = user.FullName;
+                Session["UserRole"] = user.Role;
                 Session["Role"] = user.Role;
             }
             return user;
@@ -361,7 +396,9 @@ namespace BaocaoASPX.Controllers
             FormsAuthentication.SignOut();
             Session.Remove("UserId");
             Session.Remove("UserEmail");
+            Session.Remove("UserName");
             Session.Remove("FullName");
+            Session.Remove("UserRole");
             Session.Remove("Role");
 
             return RedirectToAction("Login", "Account", new { returnUrl = Url.Action("Index", "Checkout") });
