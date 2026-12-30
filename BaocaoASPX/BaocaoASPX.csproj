@@ -136,7 +136,9 @@
     <Compile Include="Models\SageTechDbContext.cs" />
     <Compile Include="Models\SageTechDbInitializer.cs" />
     <Compile Include="Models\Users.cs" />
+    <Compile Include="Models\ViewModels\AdminProductsPageViewModel.cs" />
     <Compile Include="Models\ViewModels\CheckoutViewModel.cs" />
+    <Compile Include="Models\ViewModels\DashboardViewModel.cs" />
     <Compile Include="Models\ViewModels\GioHangItem.cs" />
     <Compile Include="Models\ViewModels\LoginViewModel.cs" />
     <Compile Include="Models\ViewModels\ProductFormViewModel.cs" />
