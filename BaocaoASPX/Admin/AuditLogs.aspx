@@ -8,7 +8,10 @@
         </div>
     </div>
 
-    <h3 style="color:var(--c-dark);font-size:1rem;margin:0 0 10px;">1. Nhật ký thao tác quản trị (Audit Log)</h3>
+    <div class="section-head-row">
+        <h3>1. Nhật ký thao tác quản trị (Audit Log)</h3>
+        <span class="badge b-brown"><%: rptAudit.Items.Count %> bản ghi</span>
+    </div>
     <div class="table-wrap" style="margin-bottom:24px;">
         <table>
             <thead>
@@ -26,11 +29,17 @@
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
+                <% if (rptAudit.Items.Count == 0) { %>
+                <tr><td colspan="5" class="empty-state">Chưa có nhật ký thao tác quản trị nào.</td></tr>
+                <% } %>
             </tbody>
         </table>
     </div>
 
-    <h3 style="color:var(--c-dark);font-size:1rem;margin:0 0 10px;">2. Sổ kho (Inventory Transactions)</h3>
+    <div class="section-head-row">
+        <h3>2. Sổ kho (Inventory Transactions)</h3>
+        <span class="badge b-wait"><%: rptInv.Items.Count %> giao dịch</span>
+    </div>
     <div class="table-wrap">
         <table>
             <thead>
@@ -50,6 +59,9 @@
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
+                <% if (rptInv.Items.Count == 0) { %>
+                <tr><td colspan="7" class="empty-state">Chưa có giao dịch nhập/xuất/hoàn kho nào.</td></tr>
+                <% } %>
             </tbody>
         </table>
     </div>

@@ -57,13 +57,73 @@
                             <td style="white-space:nowrap;">
                                 <asp:LinkButton ID="btnShip" runat="server" Visible='<%# Convert.ToString(Eval("OrderStatus")) == "Chờ xác nhận" %>' CssClass="btn btn-primary btn-sm" CommandName="Approve" CommandArgument='<%# Eval("OrderId") %>' Text="Duyệt giao" CausesValidation="false" />
                                 <asp:LinkButton ID="btnDone" runat="server" Visible='<%# Convert.ToString(Eval("OrderStatus")) == "Đang giao" || Convert.ToString(Eval("OrderStatus")) == "Chờ xác nhận" %>' CssClass="btn btn-brown btn-sm" CommandName="Complete" CommandArgument='<%# Eval("OrderId") %>' Text="Hoàn tất" CausesValidation="false" />
-                                <asp:LinkButton ID="btnCancel" runat="server" Visible='<%# Convert.ToString(Eval("OrderStatus")) == "Chờ xác nhận" || Convert.ToString(Eval("OrderStatus")) == "Đang giao" %>' CssClass="btn btn-danger-outline btn-sm" CommandName="Cancel" CommandArgument='<%# Eval("OrderId") %>' Text="Hủy" OnClientClick="return confirm('Hủy đơn và hoàn tồn kho?');" CausesValidation="false" />
+                                <asp:LinkButton ID="btnCancel" runat="server" Visible='<%# Convert.ToString(Eval("OrderStatus")) == "Chờ xác nhận" || Convert.ToString(Eval("OrderStatus")) == "Đang giao" %>' CssClass="btn btn-danger-outline btn-sm" CommandName="Cancel" CommandArgument='<%# Eval("OrderId") %>' Text="Hủy" data-order-code='<%#: Eval("OrderCode") %>' data-customer-name='<%#: Eval("CustomerName") %>' OnClientClick="return openCancelOrderModal(this);" CausesValidation="false" />
                                 <asp:Literal ID="litDone" runat="server" Visible='<%# Convert.ToString(Eval("OrderStatus")) == "Hoàn tất" || Convert.ToString(Eval("OrderStatus")) == "Đã hủy" %>' Text="<span style='color:var(--muted);font-size:0.78rem;'>Đã chốt</span>" />
                             </td>
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
+                <% if (rptOrders.Items.Count == 0) { %>
+                <tr><td colspan="8" class="empty-state">Không có đơn hàng nào khớp với bộ lọc hiện tại.</td></tr>
+                <% } %>
             </tbody>
         </table>
     </div>
+
+    <div class="modal-backdrop" id="cancelOrderModal" role="dialog" aria-modal="true" aria-labelledby="cancelOrderModalTitle">
+        <div class="modal">
+            <h3 class="modal-title danger" id="cancelOrderModalTitle">Xác nhận hủy đơn hàng</h3>
+            <p class="modal-body">
+                Khi hủy đơn, hệ thống sẽ tự động hoàn lại số lượng tồn kho cho từng biến thể SKU và ghi sổ kho <strong>RETURN</strong> trong Transaction.
+                <span class="modal-highlight" id="cancelOrderInfo"></span>
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeCancelOrderModal()">Quay lại</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="confirmCancelOrderModal()">Xác nhận hủy &amp; hoàn kho</button>
+            </div>
+        </div>
+    </div>
+</asp:Content>
+
+<asp:Content ID="ScriptsC" ContentPlaceHolderID="ScriptsContent" runat="server">
+    <script>
+        (function () {
+            var pendingPostback = null;
+            var modal = document.getElementById("cancelOrderModal");
+            var infoEl = document.getElementById("cancelOrderInfo");
+
+            window.openCancelOrderModal = function (btn) {
+                var href = btn.getAttribute("href") || "";
+                var match = href.match(/__doPostBack\('([^']*)','([^']*)'\)/);
+                pendingPostback = match ? { target: match[1], arg: match[2] } : null;
+
+                var code = btn.getAttribute("data-order-code") || "";
+                var customer = btn.getAttribute("data-customer-name") || "";
+                infoEl.textContent = "Mã đơn: " + code + " · Khách hàng: " + customer;
+                modal.classList.add("open");
+                return false;
+            };
+
+            window.closeCancelOrderModal = function () {
+                pendingPostback = null;
+                modal.classList.remove("open");
+            };
+
+            window.confirmCancelOrderModal = function () {
+                if (pendingPostback && typeof __doPostBack === "function") {
+                    var pb = pendingPostback;
+                    pendingPostback = null;
+                    modal.classList.remove("open");
+                    __doPostBack(pb.target, pb.arg);
+                }
+            };
+
+            modal.addEventListener("click", function (e) {
+                if (e.target === modal) window.closeCancelOrderModal();
+            });
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape" && modal.classList.contains("open")) window.closeCancelOrderModal();
+            });
+        })();
+    </script>
 </asp:Content>
