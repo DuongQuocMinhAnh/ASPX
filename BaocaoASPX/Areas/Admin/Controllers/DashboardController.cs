@@ -7,10 +7,11 @@ using System.Text;
 using System.Web.Mvc;
 using BaocaoASPX.Controllers.Helpers;
 using BaocaoASPX.Models;
+using BaocaoASPX.Models.ViewModels;
 
 namespace BaocaoASPX.Areas.Admin.Controllers
 {
-    public class DashboardChartPoint
+    public class DashboardSeriesPoint
     {
         public string Label { get; set; }
         public int OrderCount { get; set; }
@@ -72,7 +73,7 @@ namespace BaocaoASPX.Areas.Admin.Controllers
         public decimal EInvoicePercent { get; set; }
 
         public List<DashboardOrderRow> OrderRows { get; set; }
-        public List<DashboardChartPoint> Series { get; set; }
+        public List<DashboardSeriesPoint> Series { get; set; }
         public List<DashboardTopProduct> TopProducts { get; set; }
     }
 
@@ -138,7 +139,7 @@ namespace BaocaoASPX.Areas.Admin.Controllers
             ViewBag.OrderRows = report.OrderRows;
 
             // Chỉ số hiện trạng toàn hệ thống (hiển thị trên panel bên phải Dashboard)
-            ViewBag.InventoryValue = _db.ProductVariants
+            decimal inventoryValue = _db.ProductVariants
                 .AsNoTracking()
                 .Where(v => v.IsActive && v.Products.IsActive)
                 .Select(v => (decimal?)(v.StockQty * v.CostPrice))
@@ -150,15 +151,19 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 .Select(o => new { o.OrderStatus, o.PaymentStatus, o.GrandTotal })
                 .ToList();
 
-            ViewBag.CodPendingAmount = codOrders
+            decimal codPendingAmount = codOrders
                 .Where(o => !IsCancelledStatus(o.OrderStatus) && !IsPaidStatus(o.PaymentStatus))
                 .Sum(o => o.GrandTotal);
 
+            ViewBag.InventoryValue = inventoryValue;
+            ViewBag.CodPendingAmount = codPendingAmount;
             ViewBag.TotalProducts = _db.Products.Count(p => p.IsActive);
             ViewBag.TotalCustomers = _db.Users.Count(u => !u.IsDeleted && u.Role == "User");
             ViewBag.LowStockVariants = _db.ProductVariants.Count(v => v.IsActive && v.Products.IsActive && v.StockQty <= 5);
 
-            return View(report.OrderRows.Select(r => r.Order).ToList());
+            // Trả về strongly-typed DashboardViewModel dùng chung với Minh Anh & Ngân (vẫn giữ nguyên ViewBag)
+            var viewModel = MapToDashboardViewModel(report, inventoryValue, codPendingAmount);
+            return View(viewModel);
         }
 
         // GET: /Admin/Dashboard/ExportExcel
@@ -230,16 +235,24 @@ namespace BaocaoASPX.Areas.Admin.Controllers
 
         private DashboardReport BuildReport(string periodType, int? year, int? month, int? quarter)
         {
-            var now = DateTime.Now;
+            // Mặc định kỳ thống kê theo ngày có đơn hàng mới nhất trong DB để tránh 0 ₫ khi qua năm mới (vd: 01/2027)
+            DateTime anchorDate = _db.Orders
+                .AsNoTracking()
+                .Where(o => o.OrderStatus == "Hoàn tất")
+                .Select(o => (DateTime?)o.CreatedAt)
+                .Max()
+                ?? _db.Orders.AsNoTracking().Select(o => (DateTime?)o.CreatedAt).Max()
+                ?? DateTime.Now;
+
             string normalizedType = (periodType ?? "month").Trim().ToLowerInvariant();
             if (normalizedType != "quarter" && normalizedType != "year")
             {
                 normalizedType = "month";
             }
 
-            int selectedYear = year.HasValue ? Clamp(year.Value, 2000, 2100) : now.Year;
-            int selectedMonth = month.HasValue ? Clamp(month.Value, 1, 12) : now.Month;
-            int selectedQuarter = quarter.HasValue ? Clamp(quarter.Value, 1, 4) : ((now.Month - 1) / 3) + 1;
+            int selectedYear = year.HasValue ? Clamp(year.Value, 2000, 2100) : anchorDate.Year;
+            int selectedMonth = month.HasValue ? Clamp(month.Value, 1, 12) : anchorDate.Month;
+            int selectedQuarter = quarter.HasValue ? Clamp(quarter.Value, 1, 4) : ((anchorDate.Month - 1) / 3) + 1;
 
             DateTime startDate;
             DateTime endDateExclusive;
@@ -278,6 +291,7 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 .ToList();
 
             int cancelledCount = 0;
+            int pendingCount = 0;
             decimal totalVat10 = 0m;
             decimal totalVat8 = 0m;
             var validRows = new List<DashboardOrderRow>();
@@ -288,6 +302,16 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 if (IsCancelledStatus(order.OrderStatus))
                 {
                     cancelledCount++;
+                    continue;
+                }
+
+                // Theo đặc tả kế toán v3.0: chỉ tính doanh thu, VAT & lãi gộp trên các đơn trạng thái "Hoàn tất"
+                if (!IsCompletedStatus(order.OrderStatus))
+                {
+                    if (IsPendingStatus(order.OrderStatus))
+                    {
+                        pendingCount++;
+                    }
                     continue;
                 }
 
@@ -351,7 +375,7 @@ namespace BaocaoASPX.Areas.Admin.Controllers
             }
 
             // Nhóm biểu đồ bằng LINQ GroupBy / Sum đúng bố cục Dashboard/Index.cshtml (4 tuần / 3 tháng / 4 quý)
-            var series = new List<DashboardChartPoint>();
+            var series = new List<DashboardSeriesPoint>();
             if (normalizedType == "month")
             {
                 var groupedByWeek = validRows
@@ -446,7 +470,7 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 Month = selectedMonth,
                 Quarter = selectedQuarter,
                 TotalOrders = validRows.Count,
-                PendingOrders = validRows.Count(r => r.IsPending),
+                PendingOrders = pendingCount,
                 CancelledOrders = cancelledCount,
                 TotalRevenueBeforeVat = totalRevenueBeforeVat,
                 TotalVat = totalVat,
@@ -468,14 +492,14 @@ namespace BaocaoASPX.Areas.Admin.Controllers
             };
         }
 
-        private static DashboardChartPoint BuildChartPoint(string label, List<DashboardOrderRow> bucket)
+        private static DashboardSeriesPoint BuildChartPoint(string label, List<DashboardOrderRow> bucket)
         {
             if (bucket == null || bucket.Count == 0)
             {
-                return new DashboardChartPoint { Label = label };
+                return new DashboardSeriesPoint { Label = label };
             }
 
-            return new DashboardChartPoint
+            return new DashboardSeriesPoint
             {
                 Label = label,
                 OrderCount = bucket.Count,
@@ -485,6 +509,102 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 GrossProfit = bucket.Sum(r => r.GrossProfit),
                 GrandTotal = bucket.Sum(r => r.GrandTotal)
             };
+        }
+
+        private static DashboardViewModel MapToDashboardViewModel(DashboardReport report, decimal inventoryValue, decimal codPendingAmount)
+        {
+            decimal maxBarValue = 0m;
+            if (report.Series != null && report.Series.Count > 0)
+            {
+                foreach (var pt in report.Series)
+                {
+                    if (pt.RevenueBeforeVat > maxBarValue) maxBarValue = pt.RevenueBeforeVat;
+                    if (pt.GrossProfit > maxBarValue) maxBarValue = pt.GrossProfit;
+                }
+            }
+
+            var chartPoints = (report.Series ?? new List<DashboardSeriesPoint>())
+                .Select(pt => new DashboardChartPoint
+                {
+                    Label = pt.Label,
+                    NetRevenue = pt.RevenueBeforeVat,
+                    GrossProfit = pt.GrossProfit,
+                    RevenueHeightPercent = maxBarValue > 0m && pt.RevenueBeforeVat > 0m
+                        ? Math.Max(4, (int)Math.Round(pt.RevenueBeforeVat * 100m / maxBarValue, 0, MidpointRounding.AwayFromZero))
+                        : 0,
+                    ProfitHeightPercent = maxBarValue > 0m && pt.GrossProfit > 0m
+                        ? Math.Max(4, (int)Math.Round(pt.GrossProfit * 100m / maxBarValue, 0, MidpointRounding.AwayFromZero))
+                        : 0
+                })
+                .ToList();
+
+            var ledgerRows = (report.OrderRows ?? new List<DashboardOrderRow>())
+                .Select(r =>
+                {
+                    var o = r.Order;
+                    var rates = o.OrderDetails != null && o.OrderDetails.Count > 0
+                        ? o.OrderDetails.Select(d => d.VatRateAtSale.ToString("0.##", CultureInfo.InvariantCulture) + "%").Distinct().ToList()
+                        : new List<string>();
+
+                    bool invPending = o.RequireVatInvoice && string.IsNullOrWhiteSpace(o.InvoiceNo);
+                    string invBadge = !o.RequireVatInvoice
+                        ? "Bán lẻ"
+                        : (invPending ? "Chờ xuất HĐ" : o.InvoiceNo);
+
+                    return new DashboardLedgerRow
+                    {
+                        OrderId = o.OrderId,
+                        OrderCode = o.OrderCode,
+                        CreatedAt = o.CreatedAt,
+                        CustomerName = o.CustomerName,
+                        TaxCodeDisplay = !string.IsNullOrWhiteSpace(o.TaxCode) ? "MST: " + o.TaxCode : "Khách lẻ",
+                        GrandTotal = r.GrandTotal,
+                        NetRevenue = r.RevenueBeforeVat,
+                        VatAmount = r.VatAmount,
+                        VatRateLabel = rates.Count > 0 ? string.Join(" + ", rates) : "—",
+                        Cogs = r.CostTotal,
+                        GrossProfit = r.GrossProfit,
+                        PaymentMethod = o.PaymentMethod,
+                        OrderStatus = o.OrderStatus,
+                        RequireVatInvoice = o.RequireVatInvoice,
+                        InvoiceNo = o.InvoiceNo,
+                        InvoiceBadgeText = invBadge,
+                        InvoicePending = invPending
+                    };
+                })
+                .ToList();
+
+            return new DashboardViewModel
+            {
+                Period = report.PeriodType,
+                PeriodTitle = report.PeriodLabel,
+                PeriodDescription = string.Format("Kỳ thống kê: {0} · Chỉ tính đơn Hoàn tất (Giá đã gồm VAT)", report.PeriodLabel),
+                ChartUnitLabel = report.ChartUnit,
+                CompletedOrderCount = report.TotalOrders,
+                GrossTotal = report.TotalGrandTotal,
+                NetRevenue = report.TotalRevenueBeforeVat,
+                TotalVat = report.TotalVat,
+                Vat10Amount = report.TotalVat10,
+                Vat8Amount = report.TotalVat8,
+                TotalCogs = report.TotalCost,
+                GrossProfit = report.TotalGrossProfit,
+                GrossMarginPercent = report.GrossMarginPercent,
+                Vat10Percent = (int)report.Vat10Percent,
+                Vat8Percent = (int)report.Vat8Percent,
+                InvoiceIssuedPercent = (int)report.EInvoicePercent,
+                InvoiceIssuedCount = report.EInvoiceIssuedCount,
+                InvoiceRequiredCount = report.EInvoiceRequestedCount,
+                InventoryValue = inventoryValue,
+                CodPendingAmount = codPendingAmount,
+                ChartPoints = chartPoints,
+                LedgerRows = ledgerRows
+            };
+        }
+
+        private static bool IsCompletedStatus(string status)
+        {
+            string s = (status ?? string.Empty).Trim().ToLowerInvariant();
+            return s == "hoàn tất" || s == "hoan tat" || s == "completed" || s == "delivered";
         }
 
         private static bool IsCancelledStatus(string status)

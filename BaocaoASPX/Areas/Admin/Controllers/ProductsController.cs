@@ -179,7 +179,9 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 return RedirectToAction("Index");
             }
 
-            string specsJson = string.IsNullOrWhiteSpace(model.SpecsJson) ? null : model.SpecsJson.Trim();
+            string specsJson = string.IsNullOrWhiteSpace(model.SpecsJson)
+                ? BuildSpecsJsonFromForm()
+                : model.SpecsJson.Trim();
             if (!addToExistingProduct && specsJson != null && !IsValidJson(specsJson))
             {
                 TempData["Error"] = "Thông số kỹ thuật (SpecsJson) không đúng định dạng JSON.";
@@ -220,6 +222,7 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                     string auditModule;
                     string auditAction;
 
+                    bool mergedExistingByName = false;
                     if (addToExistingProduct)
                     {
                         targetProduct = _db.Products.FirstOrDefault(p => p.ProductId == model.ProductId.Value && p.IsActive);
@@ -252,28 +255,46 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                         }
 
                         string productName = model.ProductName.Trim();
-                        string uniqueSlug = BuildUniqueSlug(productName, null);
+                        string normalizedName = productName.ToLower();
 
-                        targetProduct = new Products
+                        // US-A03: Nếu trùng Tên sản phẩm + Hãng đang kinh doanh -> gộp thêm biến thể SKU mới
+                        var existingSameProduct = _db.Products
+                            .FirstOrDefault(p => p.IsActive
+                                && p.BrandId == model.BrandId
+                                && p.ProductName.ToLower() == normalizedName);
+
+                        if (existingSameProduct != null)
                         {
-                            ProductName = productName,
-                            Slug = uniqueSlug,
-                            CategoryId = model.CategoryId,
-                            BrandId = model.BrandId,
-                            ShortStory = string.IsNullOrWhiteSpace(model.ShortStory) ? null : model.ShortStory.Trim(),
-                            SpecsJson = specsJson,
-                            VatRate = model.VatRate,
-                            WarrantyText = string.IsNullOrWhiteSpace(model.WarrantyText) ? null : model.WarrantyText.Trim(),
-                            TintHex = tintHex,
-                            DefaultImageUrl = finalImageUrl,
-                            IsActive = true
-                        };
+                            targetProduct = existingSameProduct;
+                            mergedExistingByName = true;
+                            auditModule = "ProductVariants";
+                            auditAction = "CREATE_VARIANT";
+                        }
+                        else
+                        {
+                            string uniqueSlug = BuildUniqueSlug(productName, null);
 
-                        _db.Products.Add(targetProduct);
-                        _db.SaveChanges();
+                            targetProduct = new Products
+                            {
+                                ProductName = productName,
+                                Slug = uniqueSlug,
+                                CategoryId = model.CategoryId,
+                                BrandId = model.BrandId,
+                                ShortStory = string.IsNullOrWhiteSpace(model.ShortStory) ? null : model.ShortStory.Trim(),
+                                SpecsJson = specsJson,
+                                VatRate = model.VatRate,
+                                WarrantyText = string.IsNullOrWhiteSpace(model.WarrantyText) ? null : model.WarrantyText.Trim(),
+                                TintHex = tintHex,
+                                DefaultImageUrl = finalImageUrl,
+                                IsActive = true
+                            };
 
-                        auditModule = "Products";
-                        auditAction = "CREATE_PRODUCT";
+                            _db.Products.Add(targetProduct);
+                            _db.SaveChanges();
+
+                            auditModule = "Products";
+                            auditAction = "CREATE_PRODUCT";
+                        }
                     }
 
                     var newVariant = new ProductVariants
@@ -309,14 +330,16 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                         adminId,
                         auditModule,
                         auditAction,
-                        addToExistingProduct ? newVariant.VariantId : targetProduct.ProductId,
+                        (addToExistingProduct || mergedExistingByName) ? newVariant.VariantId : targetProduct.ProductId,
                         string.Format("SP: {0} | SKU: {1} | Vốn: {2:N0} | Bán: {3:N0} | Tồn: {4}",
                             targetProduct.ProductName, newVariant.SKU, newVariant.CostPrice, newVariant.SalePriceInclVat, newVariant.StockQty));
 
                     _db.SaveChanges();
                     tx.Commit();
 
-                    TempData["Success"] = string.Format("Đã lưu sản phẩm '{0}' (SKU: {1}).", targetProduct.ProductName, newVariant.SKU);
+                    TempData["Success"] = (addToExistingProduct || mergedExistingByName)
+                        ? string.Format("Đã thêm biến thể SKU '{0}' vào sản phẩm có sẵn '{1}'.", newVariant.SKU, targetProduct.ProductName)
+                        : string.Format("Đã lưu sản phẩm '{0}' (SKU: {1}).", targetProduct.ProductName, newVariant.SKU);
                     return RedirectToAction("Index");
                 }
                 catch (DbEntityValidationException ex)
@@ -407,7 +430,9 @@ namespace BaocaoASPX.Areas.Admin.Controllers
                 return RedirectToAction("Index", new { editVariantId = variant.VariantId });
             }
 
-            string specsJson = string.IsNullOrWhiteSpace(model.SpecsJson) ? null : model.SpecsJson.Trim();
+            string specsJson = string.IsNullOrWhiteSpace(model.SpecsJson)
+                ? BuildSpecsJsonFromForm()
+                : model.SpecsJson.Trim();
             if (specsJson != null && !IsValidJson(specsJson))
             {
                 TempData["Error"] = "Thông số kỹ thuật (SpecsJson) không đúng định dạng JSON.";
@@ -828,6 +853,42 @@ namespace BaocaoASPX.Areas.Admin.Controllers
         {
             string s = (rawHex ?? string.Empty).Trim();
             return string.IsNullOrEmpty(s) ? fallback : s.ToUpperInvariant();
+        }
+
+        private string BuildSpecsJsonFromForm()
+        {
+            if (Request == null || Request.Form == null)
+            {
+                return null;
+            }
+
+            var specs = new Dictionary<string, string>();
+            var map = new[]
+            {
+                new { Key = "Màn hình", Field = "SpecScreen" },
+                new { Key = "Chip", Field = "SpecChip" },
+                new { Key = "RAM", Field = "SpecRam" },
+                new { Key = "Camera", Field = "SpecCamera" },
+                new { Key = "Pin & Sạc", Field = "SpecBattery" },
+                new { Key = "Hệ điều hành", Field = "SpecOs" },
+                new { Key = "Kết nối", Field = "SpecConnectivity" }
+            };
+
+            foreach (var item in map)
+            {
+                string val = (Request.Form[item.Field] ?? string.Empty).Trim();
+                if (!string.IsNullOrEmpty(val))
+                {
+                    specs[item.Key] = val;
+                }
+            }
+
+            if (specs.Count == 0)
+            {
+                return null;
+            }
+
+            return new JavaScriptSerializer().Serialize(specs);
         }
 
         private static bool IsValidJson(string json)
