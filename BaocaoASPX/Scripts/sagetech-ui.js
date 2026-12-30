@@ -316,9 +316,9 @@
       if (ex) ex.qty = nextQty; else cart.push({ productId, variantIdx, qty: 1 });
       saveCart(cart);
       updateCartBadge(true);
-      // Đồng bộ song song lên Session["Cart"] phía server (CartController)
+      // Đồng bộ song song lên Session["Cart"] phía server (Web Forms CartHandler.ashx)
       if (typeof fetch === "function" && v.variantId) {
-        fetch("/Cart/AddToCart", {
+        fetch("/Handlers/CartHandler.ashx?action=add", {
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
@@ -342,6 +342,30 @@
       }
       return true;
     },
+    addVariantToCart: function (variantId, qty, redirectUrl) {
+      return fetch("/Handlers/CartHandler.ashx?action=add", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        body: `variantId=${encodeURIComponent(variantId)}&quantity=${encodeURIComponent(qty || 1)}`
+      })
+        .then(r => r.json())
+        .then(res => {
+          if (res && typeof res.cartCount === "number") {
+            const badge = document.getElementById("stCartCount");
+            if (badge) { badge.textContent = res.cartCount; replayAnim(badge, "pop"); }
+          }
+          if (res && res.success) {
+            if (redirectUrl) { location.href = redirectUrl; return; }
+            showToast(res.message || "Đã thêm vào giỏ hàng.");
+          } else {
+            showToast((res && res.message) || "Không thể thêm vào giỏ hàng.");
+          }
+        })
+        .catch(() => showToast("Lỗi kết nối khi thêm giỏ hàng."));
+    },
     copyText: function (text, okMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast(okMsg || "Đã sao chép!"));
@@ -359,11 +383,11 @@
   document.addEventListener("DOMContentLoaded", function () {
     // Ưu tiên đồng bộ badge giỏ hàng từ Session["Cart"] phía server
     if (typeof fetch === "function") {
-      fetch("/Cart/GetCartCount", { headers: { "X-Requested-With": "XMLHttpRequest" } })
+      fetch("/Handlers/CartHandler.ashx?action=count", { headers: { "X-Requested-With": "XMLHttpRequest" } })
         .then(r => r.ok ? r.json() : null)
         .then(res => {
           const el = document.getElementById("stCartCount");
-          if (el && res && typeof res.count === "number") el.textContent = res.count;
+          if (el && res && typeof res.cartCount === "number") el.textContent = res.cartCount;
         })
         .catch(() => {});
     }

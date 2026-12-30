@@ -1,0 +1,64 @@
+<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Admin.Master.cs" Inherits="BaocaoASPX.Admin.AdminMaster" %>
+<!DOCTYPE html>
+<html lang="vi">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%: Page.Title %> - Quản trị SageTech</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="<%= ResolveUrl("~/Content/css/admin.css?v=3.2") %>" />
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
+</head>
+<body>
+    <form id="adminForm" runat="server" enctype="multipart/form-data">
+        <div class="admin-wrapper">
+            <aside class="admin-sidebar">
+                <div class="admin-brand">
+                    <strong>SageTech Admin</strong>
+                    <span>Quản trị toàn quyền &amp; Kế toán</span>
+                </div>
+                <nav>
+                    <div class="admin-menu-label">Tổng quan</div>
+                    <a class='<%= ActivePage == "dashboard.aspx" ? "active" : "" %>' href="<%= ResolveUrl("~/Admin/Dashboard.aspx") %>"><span>Dashboard</span></a>
+
+                    <div class="admin-menu-label">Vận hành bán hàng</div>
+                    <a class='<%= ActivePage == "orders.aspx" ? "active" : "" %>' href="<%= ResolveUrl("~/Admin/Orders.aspx") %>">
+                        <span>Lịch sử &amp; Duyệt đơn</span>
+                        <span class="badge b-brown"><%= PendingOrderBadge %></span>
+                    </a>
+                    <a class='<%= ActivePage == "products.aspx" ? "active" : "" %>' href="<%= ResolveUrl("~/Admin/Products.aspx") %>"><span>Sản phẩm &amp; Biến thể SKU</span></a>
+
+                    <div class="admin-menu-label">Quản trị hệ thống</div>
+                    <a class='<%= ActivePage == "users.aspx" ? "active" : "" %>' href="<%= ResolveUrl("~/Admin/Users.aspx") %>"><span>Quản lý User &amp; Tài khoản</span></a>
+                    <a class='<%= ActivePage == "auditlogs.aspx" ? "active" : "" %>' href="<%= ResolveUrl("~/Admin/AuditLogs.aspx") %>"><span>Kho &amp; Audit Log</span></a>
+                </nav>
+                <div class="admin-sidebar-foot">
+                    <div>Tài khoản: <strong><asp:Literal ID="litAdminEmail" runat="server" /></strong></div>
+                    <div>Quyền: <strong><asp:Literal ID="litAdminRole" runat="server" /></strong></div>
+                    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <a href="<%= ResolveUrl("~/Default.aspx") %>" class="btn btn-sm btn-outline" style="color:#404E3B;">Storefront</a>
+                        <a href="<%= ResolveUrl("~/Logout.aspx") %>" class="btn btn-sm btn-brown">Đăng xuất</a>
+                    </div>
+                </div>
+            </aside>
+            <main class="admin-content">
+                <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+            </main>
+        </div>
+    </form>
+
+    <div class="adm-toast" id="admToast"></div>
+    <script>
+        window.admToast = function (msg) {
+            const t = document.getElementById("admToast");
+            t.textContent = msg;
+            t.classList.add("show");
+            clearTimeout(window._admT);
+            window._admT = setTimeout(() => t.classList.remove("show"), 2800);
+        };
+    </script>
+    <asp:ContentPlaceHolder ID="ScriptsContent" runat="server" />
+</body>
+</html>
