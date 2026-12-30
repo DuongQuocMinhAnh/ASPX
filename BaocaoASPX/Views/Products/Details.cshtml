@@ -141,8 +141,32 @@
         });
         document.getElementById("btnAdd").onclick = () => ui.addToCart(product.id, vIdx);
         document.getElementById("btnBuy").onclick = () => {
-            ui.addToCart(product.id, vIdx);
-            location.href = "@Url.Action("Index", "Checkout")";
+            const v = product.variants[vIdx] || product.variants[0];
+            if (typeof fetch === "function" && v && v.variantId) {
+                fetch("/Cart/AddToCart", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+                    body: `variantId=${encodeURIComponent(v.variantId)}&quantity=1`
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res && res.success) {
+                        location.href = "@Url.Action("Index", "Checkout")";
+                    } else {
+                        ui.showToast((res && res.message) || "Không thể thêm sản phẩm vào giỏ.");
+                    }
+                })
+                .catch(() => {
+                    ui.addToCart(product.id, vIdx);
+                    location.href = "@Url.Action("Index", "Checkout")";
+                });
+            } else {
+                ui.addToCart(product.id, vIdx);
+                location.href = "@Url.Action("Index", "Checkout")";
+            }
         };
 
         // Keyboard ← / → to browse gallery angles

@@ -1,32 +1,89 @@
 @model BaocaoASPX.Models.ViewModels.LoginViewModel
 @{
     ViewBag.Title = "Đăng nhập";
+    var returnUrl = ViewBag.ReturnUrl as string ?? Request.QueryString["returnUrl"] ?? Request.QueryString["ReturnUrl"];
+    var isAuthGate = !string.IsNullOrEmpty(returnUrl)
+        && returnUrl.IndexOf("/Checkout", System.StringComparison.OrdinalIgnoreCase) >= 0;
 }
 
 <section class="lot-page">
     <div class="ed-auth-card">
         <div class="ed-eyebrow" style="text-align:center;">SageTech Member</div>
-        <h1 class="lot-title" style="font-size:2.4rem;text-align:center;margin-bottom:24px;">Đăng nhập</h1>
+        <h1 class="lot-title" style="font-size:2.4rem;text-align:center;margin-bottom:20px;">Đăng nhập</h1>
 
-        @using (Html.BeginForm())
+        <div class="ed-auth-tabs" role="tablist">
+            <a class="ed-auth-tab active" href="@Url.Action("Login", "Account", new { returnUrl = returnUrl })">Đăng nhập</a>
+            <a class="ed-auth-tab" href="@Url.Action("Register", "Account")">Đăng ký</a>
+        </div>
+
+        @if (isAuthGate)
+        {
+            <div class="ed-alert ed-alert-info">
+                Vui lòng đăng nhập để tiếp tục <strong>thanh toán đơn hàng</strong>. Giỏ hàng tạm của bạn vẫn được giữ nguyên.
+            </div>
+        }
+        @if (TempData["Success"] != null)
+        {
+            <div class="ed-alert ed-alert-success">@TempData["Success"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="ed-alert ed-alert-error">@TempData["Error"]</div>
+        }
+        @if (ViewBag.Error != null)
+        {
+            <div class="ed-alert ed-alert-error">@ViewBag.Error</div>
+        }
+
+        @using (Html.BeginForm("Login", "Account", new { returnUrl = returnUrl }, FormMethod.Post))
         {
             @Html.AntiForgeryToken()
             @Html.ValidationSummary(true)
+
             <div class="ed-form-group">
                 @Html.LabelFor(m => m.Email, new { @class = "ed-label" })
-                @Html.TextBoxFor(m => m.Email, new { @class = "ed-input", placeholder = "email@example.com" })
+                @Html.TextBoxFor(m => m.Email, new { @class = "ed-input", type = "email", placeholder = "email@example.com", autocomplete = "email" })
                 @Html.ValidationMessageFor(m => m.Email)
             </div>
+
             <div class="ed-form-group">
                 @Html.LabelFor(m => m.Password, "Mật khẩu", new { @class = "ed-label" })
-                @Html.PasswordFor(m => m.Password, new { @class = "ed-input", placeholder = "••••••" })
+                <div class="ed-pw-wrap">
+                    @Html.PasswordFor(m => m.Password, new { @class = "ed-input", id = "loginPassword", placeholder = "Nhập mật khẩu", autocomplete = "current-password" })
+                    <button type="button" class="ed-pw-toggle" data-toggle-pw="loginPassword">Hiện</button>
+                </div>
                 @Html.ValidationMessageFor(m => m.Password)
             </div>
-            <button type="submit" class="ed-btn-espresso" style="width:100%;margin-top:8px;">Đăng nhập &rarr;</button>
+
+            <div class="ed-auth-meta">
+                <label>
+                    @Html.CheckBoxFor(m => m.RememberMe)
+                    <span>Ghi nhớ đăng nhập</span>
+                </label>
+                <span style="color:var(--c-taupe);font-size:0.72rem;">Admin tự về Dashboard</span>
+            </div>
+
+            <button type="submit" class="ed-btn-espresso" style="width:100%;">Đăng nhập &rarr;</button>
         }
 
-        <p style="text-align:center;font-size:0.8rem;color:var(--c-taupe);margin:20px 0 0;">
+        <p style="text-align:center;font-size:0.8rem;color:var(--c-taupe);margin:22px 0 0;">
             Chưa có tài khoản? <a href="@Url.Action("Register", "Account")" style="color:var(--c-espresso);font-weight:600;">Đăng ký ngay</a>
         </p>
     </div>
 </section>
+
+@section Scripts {
+<script>
+(function () {
+    document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+        btn.onclick = () => {
+            const inp = document.getElementById(btn.getAttribute("data-toggle-pw"));
+            if (!inp) return;
+            const show = inp.type === "password";
+            inp.type = show ? "text" : "password";
+            btn.textContent = show ? "Ẩn" : "Hiện";
+        };
+    });
+})();
+</script>
+}

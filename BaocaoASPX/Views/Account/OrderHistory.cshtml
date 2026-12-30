@@ -1,38 +1,91 @@
+@model List<BaocaoASPX.Models.Orders>
 @{
     ViewBag.Title = "Lịch sử đơn hàng";
+    var orders = Model ?? new List<BaocaoASPX.Models.Orders>();
 }
 
 <section class="lot-page">
     <a class="lot-breadcrumb" href="@Url.Action("Index", "Home")">&larr; Quay lại bộ sưu tập</a>
+    <div class="ed-eyebrow">SageTech Member · Theo dõi đơn hàng</div>
     <h1 class="lot-title" style="margin-bottom:24px;">Đơn hàng của tôi</h1>
 
-    <table class="ed-table">
-        <thead>
-            <tr>
-                <th>Mã đơn</th>
-                <th>Thời gian</th>
-                <th>Sản phẩm</th>
-                <th>Tổng cộng</th>
-                <th>Trạng thái</th>
-            </tr>
-        </thead>
-        <tbody id="orderHistoryBody"></tbody>
-    </table>
-</section>
+    @if (TempData["Success"] != null)
+    {
+        <div class="ed-alert ed-alert-success">@TempData["Success"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="ed-alert ed-alert-error">@TempData["Error"]</div>
+    }
 
-@section Scripts {
-<script>
-(function () {
-    const ui = window.SageTechUI;
-    document.getElementById("orderHistoryBody").innerHTML = ui.ORDERS.slice(0, 3).map(o => `
-        <tr>
-            <td><strong>${o.code}</strong></td>
-            <td>${o.dateLabel}</td>
-            <td>${o.itemsText}</td>
-            <td><strong>${ui.fmtVND(o.grandTotal)}</strong></td>
-            <td>${o.status}</td>
-        </tr>
-    `).join("");
-})();
-</script>
-}
+    @if (!orders.Any())
+    {
+        <div class="ed-empty-box">
+            <div class="ed-eyebrow" style="margin-bottom:8px;">Chưa có đơn hàng</div>
+            <p style="color:#5C4D46;max-width:380px;margin:0 auto 22px;">Bạn chưa đặt đơn hàng nào. Hãy chọn thiết bị yêu thích và đặt hàng ngay hôm nay.</p>
+            <a class="ed-btn-espresso" href="@Url.Action("Index", "Products")">Khám phá sản phẩm &rarr;</a>
+        </div>
+    }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table class="ed-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Thời gian</th>
+                        <th>Sản phẩm</th>
+                        <th>Thanh toán</th>
+                        <th style="text-align:right;">Tổng cộng</th>
+                        <th>Trạng thái</th>
+                        <th style="text-align:right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in orders)
+                    {
+                        bool canCancel = string.Equals(o.OrderStatus, "Chờ xác nhận", System.StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(o.OrderStatus, "Pending", System.StringComparison.OrdinalIgnoreCase);
+                        string statusLabel = string.Equals(o.OrderStatus, "Pending", System.StringComparison.OrdinalIgnoreCase)
+                            ? "Chờ xác nhận" : o.OrderStatus;
+                        <tr>
+                            <td>
+                                <a href="@Url.Action("OrderSuccess", "Checkout", new { orderCode = o.OrderCode })" style="font-weight:600;">@o.OrderCode</a>
+                            </td>
+                            <td>@o.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (o.OrderDetails != null && o.OrderDetails.Any())
+                                {
+                                    foreach (var d in o.OrderDetails)
+                                    {
+                                        <div style="font-size:0.8rem;">@d.ProductNameSnapshot × @d.Quantity</div>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                <span class="ed-pay-badge @(o.PaymentMethod == "VietQR" ? "qr" : "")">@o.PaymentMethod</span>
+                            </td>
+                            <td style="text-align:right;"><strong>@o.GrandTotal.ToString("N0") ₫</strong></td>
+                            <td>@statusLabel</td>
+                            <td style="text-align:right;white-space:nowrap;">
+                                @if (canCancel)
+                                {
+                                    using (Html.BeginForm("CancelOrder", "Account", FormMethod.Post, new { style = "display:inline;margin:0;", onsubmit = "return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@o.OrderId" />
+                                        <button type="submit" class="ed-link-danger">Hủy đơn</button>
+                                    }
+                                }
+                                else
+                                {
+                                    <a href="@Url.Action("OrderSuccess", "Checkout", new { orderCode = o.OrderCode })" style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.08em;">Chi tiết</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
