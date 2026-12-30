@@ -4,39 +4,91 @@
 }
 
 <section class="lot-page">
-    <div class="ed-auth-card">
+    <div class="ed-auth-card" style="max-width:540px;">
         <div class="ed-eyebrow" style="text-align:center;">SageTech Member</div>
-        <h1 class="lot-title" style="font-size:2.4rem;text-align:center;margin-bottom:24px;">Đăng ký</h1>
+        <h1 class="lot-title" style="font-size:2.4rem;text-align:center;margin-bottom:20px;">Đăng ký</h1>
 
-        @using (Html.BeginForm())
+        <div class="ed-auth-tabs" role="tablist">
+            <a class="ed-auth-tab" href="@Url.Action("Login", "Account")">Đăng nhập</a>
+            <a class="ed-auth-tab active" href="@Url.Action("Register", "Account")">Đăng ký</a>
+        </div>
+
+        @if (ViewBag.Error != null)
+        {
+            <div class="ed-alert ed-alert-error">@ViewBag.Error</div>
+        }
+
+        @using (Html.BeginForm("Register", "Account", FormMethod.Post))
         {
             @Html.AntiForgeryToken()
             @Html.ValidationSummary(true)
+
             <div class="ed-form-group">
-                @Html.LabelFor(m => m.FullName, "Họ và tên", new { @class = "ed-label" })
-                @Html.TextBoxFor(m => m.FullName, new { @class = "ed-input" })
+                @Html.LabelFor(m => m.FullName, "Họ và tên *", new { @class = "ed-label" })
+                @Html.TextBoxFor(m => m.FullName, new { @class = "ed-input", placeholder = "Nguyễn Minh Anh", autocomplete = "name" })
                 @Html.ValidationMessageFor(m => m.FullName)
             </div>
-            <div class="ed-form-group">
-                @Html.LabelFor(m => m.Email, new { @class = "ed-label" })
-                @Html.TextBoxFor(m => m.Email, new { @class = "ed-input" })
-                @Html.ValidationMessageFor(m => m.Email)
+
+            <div class="ed-form-grid">
+                <div class="ed-form-group">
+                    @Html.LabelFor(m => m.Email, "Email *", new { @class = "ed-label" })
+                    @Html.TextBoxFor(m => m.Email, new { @class = "ed-input", type = "email", placeholder = "email@example.com", autocomplete = "email" })
+                    @Html.ValidationMessageFor(m => m.Email)
+                </div>
+                <div class="ed-form-group">
+                    @Html.LabelFor(m => m.Phone, "Số điện thoại (10 số VN) *", new { @class = "ed-label" })
+                    @Html.TextBoxFor(m => m.Phone, new { @class = "ed-input", type = "tel", maxlength = "10", placeholder = "0908456789", autocomplete = "tel" })
+                    @Html.ValidationMessageFor(m => m.Phone)
+                </div>
             </div>
+
             <div class="ed-form-group">
-                @Html.LabelFor(m => m.Password, "Mật khẩu", new { @class = "ed-label" })
-                @Html.PasswordFor(m => m.Password, new { @class = "ed-input" })
-                @Html.ValidationMessageFor(m => m.Password)
+                @Html.LabelFor(m => m.Address, "Địa chỉ giao hàng mặc định", new { @class = "ed-label" })
+                @Html.TextBoxFor(m => m.Address, new { @class = "ed-input", placeholder = "Số nhà, đường, quận/huyện, tỉnh/thành phố", autocomplete = "street-address" })
+                @Html.ValidationMessageFor(m => m.Address)
             </div>
-            <div class="ed-form-group">
-                @Html.LabelFor(m => m.ConfirmPassword, "Xác nhận mật khẩu", new { @class = "ed-label" })
-                @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "ed-input" })
-                @Html.ValidationMessageFor(m => m.ConfirmPassword)
+
+            <div class="ed-form-grid">
+                <div class="ed-form-group">
+                    @Html.LabelFor(m => m.Password, "Mật khẩu *", new { @class = "ed-label" })
+                    <div class="ed-pw-wrap">
+                        @Html.PasswordFor(m => m.Password, new { @class = "ed-input", id = "regPassword", placeholder = "Tối thiểu 6 ký tự", autocomplete = "new-password" })
+                        <button type="button" class="ed-pw-toggle" data-toggle-pw="regPassword">Hiện</button>
+                    </div>
+                    <span class="ed-hint">Tối thiểu 6 ký tự.</span>
+                    @Html.ValidationMessageFor(m => m.Password)
+                </div>
+                <div class="ed-form-group">
+                    @Html.LabelFor(m => m.ConfirmPassword, "Xác nhận mật khẩu *", new { @class = "ed-label" })
+                    <div class="ed-pw-wrap">
+                        @Html.PasswordFor(m => m.ConfirmPassword, new { @class = "ed-input", id = "regConfirmPassword", placeholder = "Nhập lại mật khẩu", autocomplete = "new-password" })
+                        <button type="button" class="ed-pw-toggle" data-toggle-pw="regConfirmPassword">Hiện</button>
+                    </div>
+                    @Html.ValidationMessageFor(m => m.ConfirmPassword)
+                </div>
             </div>
-            <button type="submit" class="ed-btn-espresso" style="width:100%;margin-top:8px;">Tạo tài khoản &rarr;</button>
+
+            <button type="submit" class="ed-btn-espresso" style="width:100%;margin-top:6px;">Tạo tài khoản &rarr;</button>
         }
 
-        <p style="text-align:center;font-size:0.8rem;color:var(--c-taupe);margin:20px 0 0;">
+        <p style="text-align:center;font-size:0.8rem;color:var(--c-taupe);margin:22px 0 0;">
             Đã có tài khoản? <a href="@Url.Action("Login", "Account")" style="color:var(--c-espresso);font-weight:600;">Đăng nhập</a>
         </p>
     </div>
 </section>
+
+@section Scripts {
+<script>
+(function () {
+    document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+        btn.onclick = () => {
+            const inp = document.getElementById(btn.getAttribute("data-toggle-pw"));
+            if (!inp) return;
+            const show = inp.type === "password";
+            inp.type = show ? "text" : "password";
+            btn.textContent = show ? "Ẩn" : "Hiện";
+        };
+    });
+})();
+</script>
+}

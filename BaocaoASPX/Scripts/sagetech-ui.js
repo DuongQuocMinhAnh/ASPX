@@ -303,19 +303,70 @@
     loadCart, saveCart, updateCartBadge,
     initScrollReveal, initHeroParallax, getVariantBg, replayAnim,
     addToCart: function (productId, variantIdx) {
-      const cart = loadCart();
-      const ex = cart.find(c => c.productId === productId && c.variantIdx === variantIdx);
-      if (ex) ex.qty++; else cart.push({ productId, variantIdx, qty: 1 });
-      saveCart(cart);
-      updateCartBadge(true);
       const p = PRODUCTS.find(x => x.id === productId);
       const v = p ? (p.variants[variantIdx] || p.variants[0]) : null;
-      if (p && v) showToast(`Đã thêm ${p.name} (${v.cap} • ${v.color}) vào giỏ`);
+      if (!p || !v) return false;
+      const cart = loadCart();
+      const ex = cart.find(c => c.productId === productId && c.variantIdx === variantIdx);
+      const nextQty = (ex ? ex.qty : 0) + 1;
+      if (nextQty > v.stock) {
+        showToast(`Đã đạt giới hạn tồn kho (${v.stock} sản phẩm) cho ${v.sku}`);
+        return false;
+      }
+      if (ex) ex.qty = nextQty; else cart.push({ productId, variantIdx, qty: 1 });
+      saveCart(cart);
+      updateCartBadge(true);
+      // Đồng bộ song song lên Session["Cart"] phía server (CartController)
+      if (typeof fetch === "function" && v.variantId) {
+        fetch("/Cart/AddToCart", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          body: `variantId=${encodeURIComponent(v.variantId)}&quantity=1`
+        })
+          .then(r => r.json())
+          .then(res => {
+            if (res && typeof res.cartCount === "number") {
+              const badge = document.getElementById("stCartCount");
+              if (badge) badge.textContent = res.cartCount;
+            }
+            if (res && res.message) showToast(res.message);
+          })
+          .catch(() => {
+            showToast(`Đã thêm ${p.name} (${v.cap} • ${v.color}) vào giỏ`);
+          });
+      } else {
+        showToast(`Đã thêm ${p.name} (${v.cap} • ${v.color}) vào giỏ`);
+      }
+      return true;
+    },
+    copyText: function (text, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg || "Đã sao chép!"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast(okMsg || "Đã sao chép!"); } catch {}
+        document.body.removeChild(ta);
+      }
     }
   };
 
   document.addEventListener("DOMContentLoaded", function () {
-    updateCartBadge(false);
+    // Ưu tiên đồng bộ badge giỏ hàng từ Session["Cart"] phía server
+    if (typeof fetch === "function") {
+      fetch("/Cart/GetCartCount", { headers: { "X-Requested-With": "XMLHttpRequest" } })
+        .then(r => r.ok ? r.json() : null)
+        .then(res => {
+          const el = document.getElementById("stCartCount");
+          if (el && res && typeof res.count === "number") el.textContent = res.count;
+        })
+        .catch(() => {});
+    }
     initScrollReveal(document);
     const hdr = document.querySelector(".st-header.st-header-hero");
     if (hdr) {
