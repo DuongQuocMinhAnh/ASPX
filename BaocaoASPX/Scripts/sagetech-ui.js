@@ -257,42 +257,92 @@
 
   function deviceArtSVG(category, hex, scale, angle) {
     scale = scale || 1; angle = angle || 0;
+    const gid = "g" + Math.random().toString(36).slice(2, 8);
+    const bodyHex = (hex && /^#[0-9A-Fa-f]{6}$/.test(hex)) ? hex : "#8B6B4F";
     if (category === "PHONE") {
-      const rot = angle === 1 ? 'transform="rotate(-9 120 130)"' : (angle === 2 ? 'transform="rotate(9 120 130)"' : "");
-      return `<svg width="${220 * scale}" height="${250 * scale}" viewBox="0 0 240 260" fill="none">
-        <ellipse cx="120" cy="238" rx="68" ry="10" fill="rgba(0,0,0,0.28)"/>
-        <g ${rot}>
-          <rect x="64" y="16" width="112" height="216" rx="24" fill="${hex}" stroke="rgba(241,222,201,0.55)" stroke-width="2.5"/>
-          <rect x="72" y="24" width="96" height="200" rx="18" fill="#171314" opacity="0.9"/>
-          ${angle === 1
-            ? `<rect x="82" y="36" width="44" height="44" rx="12" fill="rgba(255,255,255,0.08)" stroke="rgba(241,222,201,0.3)"/>
-               <circle cx="95" cy="49" r="8" fill="#0B0B0A" stroke="#8C7E74" stroke-width="1.5"/>
-               <circle cx="95" cy="67" r="8" fill="#0B0B0A" stroke="#8C7E74" stroke-width="1.5"/>
-               <circle cx="114" cy="58" r="8" fill="#0B0B0A" stroke="#8C7E74" stroke-width="1.5"/>`
-            : `<rect x="103" y="31" width="34" height="8" rx="4" fill="#050505"/>
-               <rect x="78" y="30" width="84" height="188" rx="13" fill="${hex}" opacity="0.3"/>
-               <text x="120" y="128" text-anchor="middle" fill="#F1DEC9" font-family="Georgia,serif" font-style="italic" font-size="13" letter-spacing="2" opacity="0.82">SAGETECH</text>`}
+      // Dynamic dual-angle floating studio smartphone (front OLED + tilted metallic back camera)
+      return `<svg width="${270 * scale}" height="${265 * scale}" viewBox="0 0 290 275" fill="none">
+        <defs>
+          <linearGradient id="${gid}_frame" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FCEEC8" stop-opacity="0.75"/>
+            <stop offset="45%" stop-color="${bodyHex}"/>
+            <stop offset="100%" stop-color="#1E1415"/>
+          </linearGradient>
+          <linearGradient id="${gid}_scr" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#22090D"/>
+            <stop offset="48%" stop-color="#6E1824"/>
+            <stop offset="62%" stop-color="#D97B72" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#120709"/>
+          </linearGradient>
+          <linearGradient id="${gid}_back" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${bodyHex}"/>
+            <stop offset="100%" stop-color="#251817"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="148" cy="252" rx="96" ry="12" fill="rgba(0,0,0,0.42)"/>
+        <!-- Back phone tilted right -->
+        <g transform="translate(132 48) rotate(12)">
+          <rect x="0" y="0" width="98" height="192" rx="22" fill="url(#${gid}_back)" stroke="rgba(252,238,200,0.5)" stroke-width="2.2"/>
+          <rect x="7" y="7" width="84" height="178" rx="16" fill="rgba(0,0,0,0.16)"/>
+          <!-- Triple camera island -->
+          <rect x="14" y="16" width="44" height="44" rx="12" fill="rgba(16,10,11,0.55)" stroke="rgba(252,238,200,0.3)" stroke-width="1"/>
+          <circle cx="26" cy="28" r="8" fill="#0A0A0B" stroke="#C8B49B" stroke-width="1.5"/><circle cx="24" cy="26" r="2.2" fill="rgba(255,255,255,0.4)"/>
+          <circle cx="26" cy="48" r="8" fill="#0A0A0B" stroke="#C8B49B" stroke-width="1.5"/><circle cx="24" cy="46" r="2.2" fill="rgba(255,255,255,0.4)"/>
+          <circle cx="46" cy="38" r="8" fill="#0A0A0B" stroke="#C8B49B" stroke-width="1.5"/><circle cx="44" cy="36" r="2.2" fill="rgba(255,255,255,0.4)"/>
+          <circle cx="46" cy="22" r="3" fill="#FCEEC8" opacity="0.85"/>
+        </g>
+        <!-- Front phone tilted left -->
+        <g transform="translate(46 24) rotate(-10)">
+          <rect x="0" y="0" width="106" height="206" rx="24" fill="url(#${gid}_frame)" stroke="rgba(252,238,200,0.65)" stroke-width="2"/>
+          <rect x="6" y="6" width="94" height="194" rx="19" fill="#0D0809"/>
+          <rect x="9" y="9" width="88" height="188" rx="16" fill="url(#${gid}_scr)"/>
+          <rect x="37" y="16" width="32" height="7" rx="3.5" fill="#050404"/>
+          <path d="M18 148 Q 54 118 88 134" stroke="rgba(252,238,200,0.35)" stroke-width="1.4" fill="none"/>
+          <text x="53" y="112" text-anchor="middle" fill="#FCEEC8" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="14" letter-spacing="2" opacity="0.9">SAGETECH</text>
         </g>
       </svg>`;
     }
     if (category === "LAPTOP") {
-      const rot = angle === 1 ? 'transform="rotate(-5 155 110)"' : (angle === 2 ? 'transform="rotate(5 155 110)"' : "");
-      return `<svg width="${300 * scale}" height="${215 * scale}" viewBox="0 0 310 220" fill="none">
-        <ellipse cx="155" cy="196" rx="122" ry="11" fill="rgba(0,0,0,0.28)"/>
-        <g ${rot}>
-          <rect x="52" y="34" width="206" height="132" rx="10" fill="${hex}" stroke="rgba(241,222,201,0.5)" stroke-width="2.5"/>
-          <rect x="61" y="43" width="188" height="114" rx="5" fill="#171314"/>
-          <rect x="65" y="47" width="180" height="106" rx="4" fill="${hex}" opacity="0.28"/>
-          <text x="155" y="106" text-anchor="middle" fill="#F1DEC9" font-family="Georgia,serif" font-style="italic" font-size="15" letter-spacing="3" opacity="0.82">STUDIO</text>
-          <path d="M22 170 H288 L272 186 H38 Z" fill="${hex}" stroke="rgba(241,222,201,0.45)" stroke-width="2"/>
+      return `<svg width="${310 * scale}" height="${220 * scale}" viewBox="0 0 320 225" fill="none">
+        <defs>
+          <linearGradient id="${gid}_lid" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FCEEC8" stop-opacity="0.7"/>
+            <stop offset="50%" stop-color="${bodyHex}"/>
+            <stop offset="100%" stop-color="#221A18"/>
+          </linearGradient>
+          <linearGradient id="${gid}_lscr" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1A0B0E"/>
+            <stop offset="55%" stop-color="#5B1822"/>
+            <stop offset="100%" stop-color="#12090A"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="160" cy="202" rx="126" ry="12" fill="rgba(0,0,0,0.4)"/>
+        <g transform="rotate(${angle === 1 ? -4 : (angle === 2 ? 4 : -2)} 160 112)">
+          <rect x="52" y="28" width="216" height="138" rx="12" fill="url(#${gid}_lid)" stroke="rgba(252,238,200,0.55)" stroke-width="2"/>
+          <rect x="60" y="36" width="200" height="122" rx="6" fill="#0B0909"/>
+          <rect x="64" y="40" width="192" height="114" rx="4" fill="url(#${gid}_lscr)"/>
+          <circle cx="160" cy="43" r="1.8" fill="#FCEEC8" opacity="0.5"/>
+          <text x="160" y="102" text-anchor="middle" fill="#FCEEC8" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="16" letter-spacing="3.5" opacity="0.9">STUDIO PRO</text>
+          <path d="M20 170 H300 L282 188 H38 Z" fill="url(#${gid}_lid)" stroke="rgba(252,238,200,0.5)" stroke-width="1.8"/>
+          <rect x="132" y="172" width="56" height="4" rx="2" fill="rgba(0,0,0,0.35)"/>
         </g>
       </svg>`;
     }
-    return `<svg width="${200 * scale}" height="${200 * scale}" viewBox="0 0 220 220" fill="none">
-      <ellipse cx="110" cy="192" rx="58" ry="10" fill="rgba(0,0,0,0.28)"/>
-      <rect x="58" y="48" width="104" height="122" rx="22" fill="${hex}" stroke="rgba(241,222,201,0.5)" stroke-width="2.5"/>
-      <rect x="88" y="88" width="44" height="14" rx="6" fill="#171314" opacity="0.8"/>
-      <circle cx="110" cy="130" r="10" fill="#171314" opacity="0.5"/>
+    return `<svg width="${215 * scale}" height="${215 * scale}" viewBox="0 0 230 230" fill="none">
+      <defs>
+        <linearGradient id="${gid}_acc" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FCEEC8" stop-opacity="0.5"/>
+          <stop offset="40%" stop-color="${bodyHex}"/>
+          <stop offset="100%" stop-color="#1A1514"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="115" cy="200" rx="64" ry="11" fill="rgba(0,0,0,0.4)"/>
+      <g transform="rotate(-6 115 112)">
+        <rect x="58" y="42" width="114" height="132" rx="26" fill="url(#${gid}_acc)" stroke="rgba(252,238,200,0.55)" stroke-width="2.2"/>
+        <rect x="86" y="78" width="58" height="16" rx="8" fill="#0E0B0B" stroke="rgba(252,238,200,0.28)"/>
+        <rect x="96" y="106" width="38" height="12" rx="6" fill="#0E0B0B" opacity="0.85"/>
+        <circle cx="115" cy="144" r="9" fill="#D4A143" opacity="0.85"/>
+      </g>
     </svg>`;
   }
 

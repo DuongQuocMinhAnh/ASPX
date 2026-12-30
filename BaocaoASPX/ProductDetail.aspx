@@ -73,10 +73,8 @@
     const reqVarId = Number(new URLSearchParams(location.search).get("variantId"));
     let vIdx = Math.max(0, p.variants.findIndex(x => x.variantId === reqVarId));
 
-    function hexToBg(hex) {
-        const c = (hex && /^#[0-9A-Fa-f]{6}$/.test(hex)) ? hex : "#5E4634";
-        return `radial-gradient(circle at 50% 42%, ${c} 0%, ${c}CC 46%, #1B1512 100%)`;
-    }
+    const FEATURED_HERO_IMG = '<%= ResolveUrl("~/Content/images/products/hero-tet-iphone.jpg") %>';
+    const isFlagship = p && p.name && p.name.toLowerCase().includes("iphone");
 
     function renderVarList() {
         document.getElementById("lotVarList").innerHTML = p.variants.map((vr, i) => `
@@ -98,8 +96,10 @@
         document.getElementById("lotSpecSku").textContent = v.sku;
         document.getElementById("lotMediaSku").textContent = "SKU: " + v.sku;
         document.getElementById("lotMediaTag").textContent = `${p.brand} · ${v.color}`;
-        document.getElementById("lotMediaBg").style.background = hexToBg(v.tintHex || p.tintHex);
-        document.getElementById("lotMediaArt").innerHTML = ui.deviceArtSVG(p.category, v.hex, 1.38, 0);
+        document.getElementById("lotMediaBg").style.background = isFlagship
+            ? "radial-gradient(circle at 50% 42%, #8F1822 0%, #520C13 55%, #230407 100%)"
+            : "radial-gradient(circle at 50% 42%, #592622 0%, #2C1210 60%, #170908 100%)";
+        document.getElementById("lotMediaArt").innerHTML = ui.deviceArtSVG(p.category, v.hex, 1.32, 0);
         document.getElementById("lotPrice").textContent = ui.fmtVND(v.price);
         document.getElementById("lotVat").textContent = `Trước thuế: ${ui.fmtVND(vat.beforeVat)} + VAT: ${ui.fmtVND(vat.vatAmount)}`;
         document.getElementById("lotStock").textContent = v.stock > 0 ? `${v.stock} sản phẩm` : "Hết hàng";

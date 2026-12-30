@@ -26,10 +26,11 @@
         <div class="ed-grid" id="prodGrid">
             <asp:Repeater ID="rptProducts" runat="server">
                 <ItemTemplate>
-                    <a class="ed-card ed-reveal is-visible" href='<%# ResolveUrl("~/ProductDetail.aspx?id=" + Eval("ProductId") + "&variantId=" + Eval("FirstVariantId")) %>'>
-                        <div class="ed-card-media" style='<%# "background:radial-gradient(circle at 50% 40%, " + Eval("TintHex") + " 0%, #241C18 100%);" %>'>
+                    <a class='<%# "ed-card ed-reveal is-visible " + (Convert.ToString(Eval("ProductName")).ToLowerInvariant().Contains("iphone") ? "ed-card-featured" : "") %>' href='<%# ResolveUrl("~/ProductDetail.aspx?id=" + Eval("ProductId") + "&variantId=" + Eval("FirstVariantId")) %>'>
+                        <div class="ed-card-media" style='<%# Convert.ToString(Eval("ProductName")).ToLowerInvariant().Contains("iphone") ? "background:linear-gradient(145deg,#7A1620,#2B070B);" : "background:linear-gradient(145deg,#522420,#26110F);" %>'>
                             <span class="ed-lot-tag"><%# string.Format("Lot {0:00}", Container.ItemIndex + 1) %></span>
-                            <span style="color:#F1DEC9;font-family:var(--font-serif);font-style:italic;font-size:1.35rem;letter-spacing:0.12em;"><%#: Eval("BrandName") %></span>
+                            <asp:Literal ID="litFeaturedBadge" runat="server" Visible='<%# Convert.ToString(Eval("ProductName")).ToLowerInvariant().Contains("iphone") %>' Text="<span class='ed-card-featured-badge'>★ Chủ đề Tết 2027</span>" />
+                            <span style="color:#FBF0D9;font-family:var(--font-serif);font-style:italic;font-size:1.55rem;letter-spacing:0.12em;"><%#: Eval("BrandName") %></span>
                             <span class="ed-vat-tag"><%# string.Format("VAT {0:0.##}%", Eval("VatRate")) %></span>
                         </div>
                         <div class="ed-card-meta">
