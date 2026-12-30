@@ -20,5 +20,6 @@
         protected global::System.Web.UI.WebControls.Literal litInvVal;
         protected global::System.Web.UI.WebControls.Literal litCodPending;
         protected global::System.Web.UI.WebControls.Repeater rptLedger;
+        protected global::System.Web.UI.WebControls.PlaceHolder phEmptyLedger;
     }
 }

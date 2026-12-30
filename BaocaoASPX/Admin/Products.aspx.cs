@@ -172,6 +172,9 @@ namespace BaocaoASPX.Admin
                     txtSalePrice.Text = row.SalePriceInclVat.ToString("0");
                     txtStock.Text = row.StockQty.ToString();
                     txtImageUrl.Text = row.ImageUrl;
+                    litImgPreview.Text = !string.IsNullOrWhiteSpace(row.ImageUrl)
+                        ? string.Format("<img src=\"{0}\" alt=\"Preview\" onerror=\"this.parentElement.textContent='Chưa có ảnh'\" />", Server.HtmlEncode(ResolveUrl(row.ImageUrl)))
+                        : "Chưa có ảnh";
                 }
             }
         }
@@ -200,6 +203,7 @@ namespace BaocaoASPX.Admin
             txtSalePrice.Text = string.Empty;
             txtStock.Text = "10";
             txtImageUrl.Text = string.Empty;
+            litImgPreview.Text = "Chưa có ảnh";
         }
     }
 }

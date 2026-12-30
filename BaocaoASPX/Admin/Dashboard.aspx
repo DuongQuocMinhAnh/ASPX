@@ -106,6 +106,9 @@
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
+                <asp:PlaceHolder ID="phEmptyLedger" runat="server" Visible="false">
+                    <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:28px 12px;">Chưa có đơn hàng Hoàn tất nào trong kỳ này.</td></tr>
+                </asp:PlaceHolder>
             </tbody>
         </table>
     </div>

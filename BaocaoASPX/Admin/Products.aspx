@@ -103,7 +103,7 @@
                 <asp:Repeater ID="rptVariants" runat="server" OnItemCommand="rptVariants_ItemCommand">
                     <ItemTemplate>
                         <tr>
-                            <td><div class="thumb-cell"><span style="font-size:0.66rem;font-weight:700;color:var(--c-brown-dark);"><%#: Eval("BrandName") %></span></div></td>
+                            <td><div class="thumb-cell"><%# !string.IsNullOrWhiteSpace(Convert.ToString(Eval("ImageUrl"))) ? "<img src=\"" + ResolveUrl(Convert.ToString(Eval("ImageUrl"))) + "\" alt=\"" + Server.HtmlEncode(Convert.ToString(Eval("SKU"))) + "\" onerror=\"this.style.display='none';this.nextElementSibling.style.display='inline';\" /><span style=\"display:none;font-size:0.64rem;font-weight:700;color:var(--c-brown-dark);\">" + Server.HtmlEncode(Convert.ToString(Eval("BrandName"))) + "</span>" : "<span style=\"font-size:0.64rem;font-weight:700;color:var(--c-brown-dark);\">" + Server.HtmlEncode(Convert.ToString(Eval("BrandName"))) + "</span>" %></div></td>
                             <td><span class="code-tag"><%#: Eval("SKU") %></span></td>
                             <td><strong><%#: Eval("ProductName") %></strong><br /><small style="color:var(--muted);"><%#: Eval("WarrantyText") %></small></td>
                             <td><strong style="color:var(--c-brown-dark);"><%#: Eval("BrandName") %></strong><br /><small><%#: Eval("CategoryName") %></small></td>
@@ -138,11 +138,23 @@
     document.getElementById("entryHeader").onclick = toggle;
 
     const fu = document.getElementById("<%= fuImage.ClientID %>");
+    const inpUrl = document.getElementById("<%= txtImageUrl.ClientID %>");
+    const prev = document.getElementById("imgPreview");
     if (fu) fu.onchange = e => {
         const f = e.target.files[0]; if (!f) return;
         const r = new FileReader();
-        r.onload = ev => { document.getElementById("imgPreview").innerHTML = `<img src="${ev.target.result}"/>`; };
+        r.onload = ev => { prev.innerHTML = `<img src="${ev.target.result}" alt="Preview"/>`; };
         r.readAsDataURL(f);
+    };
+    if (inpUrl) inpUrl.oninput = () => {
+        const u = (inpUrl.value || "").trim();
+        if (!u) { prev.textContent = "Chưa có ảnh"; return; }
+        const img = document.createElement("img");
+        img.src = u;
+        img.alt = "Preview";
+        img.onerror = () => { prev.textContent = "URL ảnh không tải được"; };
+        prev.innerHTML = "";
+        prev.appendChild(img);
     };
 })();
 </script>

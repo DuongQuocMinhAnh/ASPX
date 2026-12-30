@@ -43,6 +43,7 @@ namespace BaocaoASPX.Admin
 
                 rptLedger.DataSource = vm.LedgerRows;
                 rptLedger.DataBind();
+                phEmptyLedger.Visible = vm.LedgerRows == null || vm.LedgerRows.Count == 0;
             }
         }
 
