@@ -35,6 +35,12 @@ namespace BaocaoASPX.Admin
 
             var master = Master as AdminMaster;
             int adminId = master != null && master.CurrentAdmin != null ? master.CurrentAdmin.UserId : 0;
+            if (adminId <= 0)
+            {
+                litAlert.Text = "<div class='badge b-danger' style='display:block;padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:0.84rem;'>Phiên đăng nhập quản trị không hợp lệ. Vui lòng đăng nhập lại.</div>";
+                return;
+            }
+
             string nextStatus = e.CommandName == "Approve" ? "Đang giao"
                 : e.CommandName == "Complete" ? "Hoàn tất"
                 : e.CommandName == "Cancel" ? "Đã hủy"
