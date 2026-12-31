@@ -90,7 +90,7 @@
         <span class="badge b-brown"><asp:Literal ID="litCount" runat="server" Text="0 biến thể" /></span>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap table-scroll-13">
         <table>
             <thead>
                 <tr>
@@ -122,6 +122,9 @@
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
+                <% if (rptVariants.Items.Count == 0) { %>
+                <tr><td colspan="13" class="empty-state">Chưa có biến thể SKU nào phù hợp với bộ lọc hiện tại.</td></tr>
+                <% } %>
             </tbody>
         </table>
     </div>
@@ -142,8 +145,20 @@
     const prev = document.getElementById("imgPreview");
     if (fu) fu.onchange = e => {
         const f = e.target.files[0]; if (!f) return;
+        if (f.size > 5 * 1024 * 1024) {
+            prev.textContent = "Ảnh vượt quá 5MB";
+            if (window.admToast) window.admToast("Dung lượng ảnh tối đa 5MB.");
+            fu.value = "";
+            return;
+        }
         const r = new FileReader();
-        r.onload = ev => { prev.innerHTML = `<img src="${ev.target.result}" alt="Preview"/>`; };
+        r.onload = ev => {
+            const img = document.createElement("img");
+            img.src = ev.target.result;
+            img.alt = "Preview";
+            prev.innerHTML = "";
+            prev.appendChild(img);
+        };
         r.readAsDataURL(f);
     };
     if (inpUrl) inpUrl.oninput = () => {
