@@ -369,8 +369,27 @@ tbody tr:hover { background: rgba(239, 232, 221, 0.55); }
 .modal-backdrop.open { display: flex; }
 .modal {
   background: var(--c-cream); border: 1px solid var(--c-beige-deep); border-radius: 12px;
-  max-width: 420px; width: 100%; padding: 24px;
+  max-width: 440px; width: 100%; padding: 24px;
+  box-shadow: 0 20px 45px rgba(28, 27, 24, 0.25);
 }
+.modal-title { margin: 0 0 8px; font-size: 1.05rem; color: var(--c-dark); }
+.modal-title.danger { color: var(--danger); }
+.modal-body { margin: 0 0 18px; font-size: 0.85rem; line-height: 1.55; color: #3D3B35; }
+.modal-highlight {
+  display: block; margin-top: 8px; padding: 8px 10px;
+  background: #fff; border: 1px solid var(--border-warm); border-radius: 6px;
+  font-size: 0.82rem; color: var(--c-brown-dark);
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.empty-state {
+  text-align: center; padding: 28px 16px; color: var(--muted); font-size: 0.86rem;
+}
+.section-head-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin: 0 0 10px; flex-wrap: wrap;
+}
+.section-head-row h3 { color: var(--c-dark); font-size: 1rem; margin: 0; }
+.row-alert-high td:first-child { border-left: 3px solid var(--danger); }
 .adm-toast {
   position: fixed; bottom: 22px; right: 22px; background: var(--c-dark); color: #fff;
   padding: 11px 18px; border-radius: 6px; font-size: 0.82rem; border-left: 3px solid var(--c-beige-deep);

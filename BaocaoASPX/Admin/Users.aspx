@@ -25,7 +25,7 @@
             <tbody>
                 <asp:Repeater ID="rptUsers" runat="server" OnItemCommand="rptUsers_ItemCommand">
                     <ItemTemplate>
-                        <tr>
+                        <tr class='<%# Eval("CancelRate") != null && Convert.ToInt32(Eval("CancelRate")) >= 40 ? "row-alert-high" : "" %>'>
                             <td>#<%# Eval("UserId") %></td>
                             <td><strong><%#: Eval("FullName") %></strong><br /><small style="color:var(--muted);"><%#: Eval("Email") %></small></td>
                             <td><%#: Eval("Phone") %></td>
@@ -45,12 +45,74 @@
                             <td><span class='<%# "badge " + (Convert.ToBoolean(Eval("IsActive")) ? "b-ok" : "b-danger") %>'><%# Convert.ToBoolean(Eval("IsActive")) ? "Hoạt động" : "Đã khóa" %></span></td>
                             <td style="white-space:nowrap;">
                                 <asp:LinkButton ID="btnLock" runat="server" CssClass="btn btn-outline btn-sm" CommandName="ToggleLock" CommandArgument='<%# Eval("UserId") %>' Text='<%# Convert.ToBoolean(Eval("IsActive")) ? "Khóa" : "Mở" %>' CausesValidation="false" />
-                                <asp:LinkButton ID="btnDel" runat="server" CssClass="btn btn-danger-outline btn-sm" CommandName="SoftDelete" CommandArgument='<%# Eval("UserId") %>' Text="Xóa" OnClientClick="return confirm('Xác nhận xóa mềm (IsDeleted = true) tài khoản này? Dữ liệu đơn hàng & báo cáo vẫn được giữ nguyên.');" CausesValidation="false" />
+                                <asp:LinkButton ID="btnDel" runat="server" CssClass="btn btn-danger-outline btn-sm" CommandName="SoftDelete" CommandArgument='<%# Eval("UserId") %>' Text="Xóa" data-user-name='<%#: Eval("FullName") %>' data-user-email='<%#: Eval("Email") %>' data-user-role='<%#: Eval("Role") %>' OnClientClick="return openDeleteUserModal(this);" CausesValidation="false" />
                             </td>
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
+                <% if (rptUsers.Items.Count == 0) { %>
+                <tr><td colspan="9" class="empty-state">Không tìm thấy tài khoản nào phù hợp với từ khóa.</td></tr>
+                <% } %>
             </tbody>
         </table>
     </div>
+
+    <div class="modal-backdrop" id="deleteUserModal" role="dialog" aria-modal="true" aria-labelledby="deleteUserModalTitle">
+        <div class="modal">
+            <h3 class="modal-title danger" id="deleteUserModalTitle">Xác nhận xóa mềm tài khoản</h3>
+            <p class="modal-body">
+                Hệ thống sẽ đánh dấu <strong>IsDeleted = true</strong> và khóa đăng nhập cho tài khoản bên dưới.
+                Toàn bộ lịch sử đơn hàng và số liệu báo cáo doanh thu vẫn được bảo toàn.
+                <span class="modal-highlight" id="deleteUserInfo"></span>
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeDeleteUserModal()">Hủy bỏ</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteUserModal()">Xác nhận xóa mềm</button>
+            </div>
+        </div>
+    </div>
+</asp:Content>
+
+<asp:Content ID="ScriptsC" ContentPlaceHolderID="ScriptsContent" runat="server">
+    <script>
+        (function () {
+            var pendingPostback = null;
+            var modal = document.getElementById("deleteUserModal");
+            var infoEl = document.getElementById("deleteUserInfo");
+
+            window.openDeleteUserModal = function (btn) {
+                var href = btn.getAttribute("href") || "";
+                var match = href.match(/__doPostBack\('([^']*)','([^']*)'\)/);
+                pendingPostback = match ? { target: match[1], arg: match[2] } : null;
+
+                var name = btn.getAttribute("data-user-name") || "";
+                var email = btn.getAttribute("data-user-email") || "";
+                var role = btn.getAttribute("data-user-role") || "";
+                infoEl.textContent = name + " (" + email + ") · Quyền: " + role;
+                modal.classList.add("open");
+                return false;
+            };
+
+            window.closeDeleteUserModal = function () {
+                pendingPostback = null;
+                modal.classList.remove("open");
+            };
+
+            window.confirmDeleteUserModal = function () {
+                if (pendingPostback && typeof __doPostBack === "function") {
+                    var pb = pendingPostback;
+                    pendingPostback = null;
+                    modal.classList.remove("open");
+                    __doPostBack(pb.target, pb.arg);
+                }
+            };
+
+            modal.addEventListener("click", function (e) {
+                if (e.target === modal) window.closeDeleteUserModal();
+            });
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape" && modal.classList.contains("open")) window.closeDeleteUserModal();
+            });
+        })();
+    </script>
 </asp:Content>
