@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Data.Entity.Validation;
+using System.Data.SqlClient;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -665,54 +666,133 @@ namespace BaocaoASPX.Controllers
 
         public ServiceResult UpdateOrderStatus(int adminId, int orderId, string newStatus, string invoiceNo = null)
         {
+            if (adminId <= 0)
+            {
+                return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+            }
+
             using (var tx = _db.Database.BeginTransaction())
             {
                 try
                 {
-                    var order = _db.Orders.Include(o => o.OrderDetails).FirstOrDefault(o => o.OrderId == orderId);
-                    if (order == null) return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+                    var order = _db.Orders
+                        .AsNoTracking()
+                        .Include(o => o.OrderDetails)
+                        .FirstOrDefault(o => o.OrderId == orderId);
 
-                    if (order.OrderStatus == "Hoàn tất" || order.OrderStatus == "Đã hủy")
+                    if (order == null)
                     {
-                        if (!string.IsNullOrWhiteSpace(invoiceNo) && order.OrderStatus == "Hoàn tất")
-                        {
-                            order.InvoiceNo = Truncate(invoiceNo.Trim(), 60);
-                            WriteAudit(adminId, "Orders", "ISSUE_INVOICE", string.Format("Cấp HĐĐT {0} cho đơn {1}", order.InvoiceNo, order.OrderCode));
-                            _db.SaveChanges();
-                            tx.Commit();
-                            return ServiceResult.Ok(string.Format("Đã cập nhật số HĐĐT {0} cho đơn {1}.", order.InvoiceNo, order.OrderCode));
-                        }
-                        return ServiceResult.Fail("Đơn hàng đã chốt, không thể đổi trạng thái.");
+                        return ServiceResult.Fail("Không tìm thấy đơn hàng.");
                     }
 
                     string oldStatus = order.OrderStatus;
+                    string cleanInv = !string.IsNullOrWhiteSpace(invoiceNo) ? Truncate(invoiceNo.Trim(), 60) : null;
+
+                    if (oldStatus == "Hoàn tất" || oldStatus == "Đã hủy")
+                    {
+                        if (cleanInv != null && oldStatus == "Hoàn tất")
+                        {
+                            int invUpdated = _db.Database.ExecuteSqlCommand(
+                                "UPDATE Orders SET InvoiceNo = @inv WHERE OrderId = @id AND OrderStatus = @completed",
+                                new SqlParameter("@inv", cleanInv),
+                                new SqlParameter("@id", orderId),
+                                new SqlParameter("@completed", "Hoàn tất"));
+
+                            if (invUpdated == 0)
+                            {
+                                tx.Rollback();
+                                return ServiceResult.Fail("Không thể cập nhật số HĐĐT cho đơn hàng này.");
+                            }
+
+                            WriteAudit(adminId, "Orders", "ISSUE_INVOICE", string.Format("Cấp HĐĐT {0} cho đơn {1}", cleanInv, order.OrderCode));
+                            _db.SaveChanges();
+                            tx.Commit();
+                            return ServiceResult.Ok(string.Format("Đã cập nhật số HĐĐT {0} cho đơn {1}.", cleanInv, order.OrderCode));
+                        }
+
+                        return ServiceResult.Fail("Đơn hàng đã chốt, không thể đổi trạng thái.");
+                    }
+
                     if (newStatus == "Đang giao")
                     {
-                        order.OrderStatus = "Đang giao";
-                        WriteAudit(adminId, "Orders", "APPROVE_ORDER", string.Format("Duyệt đơn {0}: {1} -> Đang giao", order.OrderCode, oldStatus));
-                    }
-                    else if (newStatus == "Hoàn tất")
-                    {
-                        order.OrderStatus = "Hoàn tất";
-                        order.PaymentStatus = "Đã thanh toán";
-                        if (!string.IsNullOrWhiteSpace(invoiceNo))
+                        int updated = _db.Database.ExecuteSqlCommand(
+                            "UPDATE Orders SET OrderStatus = @shipping WHERE OrderId = @id AND OrderStatus IN (@pending1, @pending2)",
+                            new SqlParameter("@shipping", "Đang giao"),
+                            new SqlParameter("@id", orderId),
+                            new SqlParameter("@pending1", "Chờ xác nhận"),
+                            new SqlParameter("@pending2", "Pending"));
+
+                        if (updated == 0)
                         {
-                            order.InvoiceNo = Truncate(invoiceNo.Trim(), 60);
+                            tx.Rollback();
+                            return ServiceResult.Fail("Chỉ có thể duyệt đơn đang ở trạng thái Chờ xác nhận.");
                         }
-                        WriteAudit(adminId, "Orders", "COMPLETE_ORDER", string.Format("Hoàn tất đơn {0}: {1} -> Hoàn tất", order.OrderCode, oldStatus));
+
+                        WriteAudit(adminId, "Orders", "APPROVE_ORDER", string.Format("Duyệt đơn {0}: {1} -> Đang giao", order.OrderCode, oldStatus));
+                        _db.SaveChanges();
+                        tx.Commit();
+                        return ServiceResult.Ok(string.Format("Đã cập nhật đơn {0} sang trạng thái 'Đang giao'.", order.OrderCode));
                     }
-                    else if (newStatus == "Đã hủy")
+
+                    if (newStatus == "Hoàn tất")
                     {
-                        order.OrderStatus = "Đã hủy";
+                        int updated = cleanInv != null
+                            ? _db.Database.ExecuteSqlCommand(
+                                "UPDATE Orders SET OrderStatus = @completed, PaymentStatus = @paid, InvoiceNo = @inv WHERE OrderId = @id AND OrderStatus IN (@pending1, @pending2, @shipping)",
+                                new SqlParameter("@completed", "Hoàn tất"),
+                                new SqlParameter("@paid", "Đã thanh toán"),
+                                new SqlParameter("@inv", cleanInv),
+                                new SqlParameter("@id", orderId),
+                                new SqlParameter("@pending1", "Chờ xác nhận"),
+                                new SqlParameter("@pending2", "Pending"),
+                                new SqlParameter("@shipping", "Đang giao"))
+                            : _db.Database.ExecuteSqlCommand(
+                                "UPDATE Orders SET OrderStatus = @completed, PaymentStatus = @paid WHERE OrderId = @id AND OrderStatus IN (@pending1, @pending2, @shipping)",
+                                new SqlParameter("@completed", "Hoàn tất"),
+                                new SqlParameter("@paid", "Đã thanh toán"),
+                                new SqlParameter("@id", orderId),
+                                new SqlParameter("@pending1", "Chờ xác nhận"),
+                                new SqlParameter("@pending2", "Pending"),
+                                new SqlParameter("@shipping", "Đang giao"));
+
+                        if (updated == 0)
+                        {
+                            tx.Rollback();
+                            return ServiceResult.Fail("Đơn hàng không ở trạng thái có thể hoàn tất.");
+                        }
+
+                        WriteAudit(adminId, "Orders", "COMPLETE_ORDER", string.Format("Hoàn tất đơn {0}: {1} -> Hoàn tất", order.OrderCode, oldStatus));
+                        _db.SaveChanges();
+                        tx.Commit();
+                        return ServiceResult.Ok(string.Format("Đã cập nhật đơn {0} sang trạng thái 'Hoàn tất'.", order.OrderCode));
+                    }
+
+                    if (newStatus == "Đã hủy")
+                    {
+                        int updated = _db.Database.ExecuteSqlCommand(
+                            "UPDATE Orders SET OrderStatus = @cancelled WHERE OrderId = @id AND OrderStatus NOT IN (@completed, @cancelled)",
+                            new SqlParameter("@cancelled", "Đã hủy"),
+                            new SqlParameter("@id", orderId),
+                            new SqlParameter("@completed", "Hoàn tất"));
+
+                        if (updated == 0)
+                        {
+                            tx.Rollback();
+                            return ServiceResult.Fail("Đơn hàng đã được chốt hoặc hủy trước đó.");
+                        }
+
                         foreach (var d in order.OrderDetails)
                         {
-                            var v = _db.ProductVariants.Find(d.VariantId);
-                            if (v != null)
+                            int restocked = _db.Database.ExecuteSqlCommand(
+                                "UPDATE ProductVariants SET StockQty = StockQty + @qty WHERE VariantId = @vid",
+                                new SqlParameter("@qty", d.Quantity),
+                                new SqlParameter("@vid", d.VariantId));
+
+                            if (restocked > 0)
                             {
-                                v.StockQty += d.Quantity;
                                 _db.InventoryTransactions.Add(new InventoryTransactions
                                 {
-                                    VariantId = v.VariantId,
+                                    VariantId = d.VariantId,
                                     CreatedByAdminId = adminId,
                                     Type = "RETURN",
                                     Quantity = d.Quantity,
@@ -722,16 +802,14 @@ namespace BaocaoASPX.Controllers
                                 });
                             }
                         }
+
                         WriteAudit(adminId, "Orders", "CANCEL_ORDER", string.Format("Hủy đơn {0} và hoàn kho ({1} dòng SKU)", order.OrderCode, order.OrderDetails.Count));
-                    }
-                    else
-                    {
-                        return ServiceResult.Fail("Trạng thái cập nhật không hợp lệ.");
+                        _db.SaveChanges();
+                        tx.Commit();
+                        return ServiceResult.Ok(string.Format("Đã hủy đơn {0} và hoàn trả tồn kho.", order.OrderCode));
                     }
 
-                    _db.SaveChanges();
-                    tx.Commit();
-                    return ServiceResult.Ok(string.Format("Đã cập nhật đơn {0} sang trạng thái '{1}'.", order.OrderCode, order.OrderStatus));
+                    return ServiceResult.Fail("Trạng thái cập nhật không hợp lệ.");
                 }
                 catch (Exception)
                 {
@@ -777,6 +855,9 @@ namespace BaocaoASPX.Controllers
 
         public ServiceResult ToggleLockUser(int adminId, int targetUserId)
         {
+            if (adminId <= 0) return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+            if (targetUserId == adminId) return ServiceResult.Fail("Không thể tự khóa chính tài khoản đang đăng nhập.");
+
             var user = _db.Users.FirstOrDefault(u => u.UserId == targetUserId && !u.IsDeleted);
             if (user == null) return ServiceResult.Fail("Không tìm thấy tài khoản.");
             if (AuthHelper.IsAdminRole(user.Role)) return ServiceResult.Fail("Không thể khóa tài khoản Super Admin / Admin!");
@@ -789,6 +870,9 @@ namespace BaocaoASPX.Controllers
 
         public ServiceResult SoftDeleteUser(int adminId, int targetUserId)
         {
+            if (adminId <= 0) return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+            if (targetUserId == adminId) return ServiceResult.Fail("Không thể tự xóa chính tài khoản đang đăng nhập.");
+
             var user = _db.Users.FirstOrDefault(u => u.UserId == targetUserId && !u.IsDeleted);
             if (user == null) return ServiceResult.Fail("Không tìm thấy tài khoản.");
             if (AuthHelper.IsAdminRole(user.Role)) return ServiceResult.Fail("Không thể xóa tài khoản Super Admin / Admin!");
@@ -805,12 +889,14 @@ namespace BaocaoASPX.Controllers
 
         public List<AuditLogs> GetAuditLogs(int take = 200)
         {
-            return _db.AuditLogs.AsNoTracking().Include(a => a.Users).OrderByDescending(a => a.CreatedAt).Take(take).ToList();
+            int limit = Clamp(take, 1, 500);
+            return _db.AuditLogs.AsNoTracking().Include(a => a.Users).OrderByDescending(a => a.CreatedAt).Take(limit).ToList();
         }
 
         public List<InventoryTransactions> GetInventoryTransactions(int take = 200)
         {
-            return _db.InventoryTransactions.AsNoTracking().Include(i => i.ProductVariants).Include(i => i.Users).OrderByDescending(i => i.CreatedAt).Take(take).ToList();
+            int limit = Clamp(take, 1, 500);
+            return _db.InventoryTransactions.AsNoTracking().Include(i => i.ProductVariants).Include(i => i.Users).OrderByDescending(i => i.CreatedAt).Take(limit).ToList();
         }
 
         // ==================== HELPERS ====================
