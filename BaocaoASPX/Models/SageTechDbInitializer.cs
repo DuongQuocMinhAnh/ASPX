@@ -482,8 +482,16 @@ namespace BaocaoASPX.Models
                     new AuditLogs
                     {
                         AdminUserId = admin.UserId,
+                        Module = "Inventory",
+                        Action = "IMPORT_INIT",
+                        Detail = "Nhập kho đầu kỳ (INIT-2026) cho toàn bộ biến thể sản phẩm đang kinh doanh.",
+                        CreatedAt = new DateTime(2026, 1, 10, 9, 0, 0)
+                    },
+                    new AuditLogs
+                    {
+                        AdminUserId = admin.UserId,
                         Module = "Products",
-                        Action = "CreateSKU",
+                        Action = "CREATE_SKU",
                         Detail = "Khởi tạo danh mục sản phẩm mẫu (iPhone 16 Pro Max, Galaxy S25 Ultra, Dell XPS 13, MacBook Air M3, Anker 65W, Logitech MX 3S).",
                         CreatedAt = new DateTime(2026, 1, 10, 9, 5, 0)
                     },
@@ -491,7 +499,7 @@ namespace BaocaoASPX.Models
                     {
                         AdminUserId = admin.UserId,
                         Module = "Orders",
-                        Action = "ApproveOrder",
+                        Action = "COMPLETE_ORDER",
                         Detail = "Hoàn tất đối soát VAT & xuất HĐĐT HD-2026-0011 cho đơn ST20261203-UAT03 (32.990.000 ₫).",
                         CreatedAt = new DateTime(2026, 12, 3, 11, 0, 0)
                     },
@@ -499,9 +507,25 @@ namespace BaocaoASPX.Models
                     {
                         AdminUserId = admin.UserId,
                         Module = "Orders",
-                        Action = "CancelOrder",
+                        Action = "CANCEL_ORDER",
                         Detail = "Hủy đơn ST20261213-H4 của Phạm Văn Hủy và hoàn kho 01 × LOG-MX3S-GRAPHITE.",
                         CreatedAt = new DateTime(2026, 12, 13, 20, 25, 0)
+                    },
+                    new AuditLogs
+                    {
+                        AdminUserId = admin.UserId,
+                        Module = "Users",
+                        Action = "FLAG_HIGH_CANCEL",
+                        Detail = "Đánh dấu theo dõi tài khoản huy.pham@sagetech.vn (1 hoàn tất / 4 hủy — tỉ lệ hủy 80% ≥ 40%).",
+                        CreatedAt = new DateTime(2026, 12, 13, 20, 30, 0)
+                    },
+                    new AuditLogs
+                    {
+                        AdminUserId = admin.UserId,
+                        Module = "Orders",
+                        Action = "APPROVE_ORDER",
+                        Detail = "Duyệt giao đơn ST20261228-T12P2 của Trần Minh Quân sang trạng thái Đang giao.",
+                        CreatedAt = new DateTime(2026, 12, 28, 11, 0, 0)
                     }
                 });
             }
