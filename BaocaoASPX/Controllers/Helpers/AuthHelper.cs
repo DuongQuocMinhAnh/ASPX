@@ -41,8 +41,10 @@ namespace BaocaoASPX.Controllers.Helpers
 
         public static bool IsAdminRole(string role)
         {
-            return string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(role, "SuperAdmin", StringComparison.OrdinalIgnoreCase);
+            string normalized = (role ?? string.Empty).Trim();
+            return string.Equals(normalized, "Admin", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(normalized, "SuperAdmin", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(normalized, "Super Admin", StringComparison.OrdinalIgnoreCase);
         }
 
         public static void SetUserSession(HttpContext context, Users user)

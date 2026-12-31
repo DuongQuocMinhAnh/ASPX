@@ -887,16 +887,53 @@ namespace BaocaoASPX.Controllers
 
         // ==================== AUDIT LOGS & INVENTORY ====================
 
-        public List<AuditLogs> GetAuditLogs(int take = 200)
+        public List<AuditLogs> GetAuditLogs(int take = 200, string module = null, string keyword = null)
         {
             int limit = Clamp(take, 1, 500);
-            return _db.AuditLogs.AsNoTracking().Include(a => a.Users).OrderByDescending(a => a.CreatedAt).Take(limit).ToList();
+            IQueryable<AuditLogs> q = _db.AuditLogs.AsNoTracking().Include(a => a.Users);
+
+            if (!string.IsNullOrWhiteSpace(module) && !module.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                string mod = module.Trim();
+                q = q.Where(a => a.Module == mod);
+            }
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                string kw = keyword.Trim().ToLowerInvariant();
+                q = q.Where(a =>
+                    a.Action.ToLower().Contains(kw) ||
+                    (a.Detail != null && a.Detail.ToLower().Contains(kw)) ||
+                    (a.Users != null && a.Users.FullName.ToLower().Contains(kw)));
+            }
+
+            return q.OrderByDescending(a => a.CreatedAt).Take(limit).ToList();
         }
 
-        public List<InventoryTransactions> GetInventoryTransactions(int take = 200)
+        public List<InventoryTransactions> GetInventoryTransactions(int take = 200, string type = null, string keyword = null)
         {
             int limit = Clamp(take, 1, 500);
-            return _db.InventoryTransactions.AsNoTracking().Include(i => i.ProductVariants).Include(i => i.Users).OrderByDescending(i => i.CreatedAt).Take(limit).ToList();
+            IQueryable<InventoryTransactions> q = _db.InventoryTransactions
+                .AsNoTracking()
+                .Include(i => i.ProductVariants)
+                .Include(i => i.Users);
+
+            if (!string.IsNullOrWhiteSpace(type) && !type.Equals("ALL", StringComparison.OrdinalIgnoreCase))
+            {
+                string t = type.Trim().ToUpperInvariant();
+                q = q.Where(i => i.Type == t);
+            }
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                string kw = keyword.Trim().ToLowerInvariant();
+                q = q.Where(i =>
+                    (i.ReferenceCode != null && i.ReferenceCode.ToLower().Contains(kw)) ||
+                    (i.ProductVariants != null && i.ProductVariants.SKU.ToLower().Contains(kw)) ||
+                    (i.Users != null && i.Users.FullName.ToLower().Contains(kw)));
+            }
+
+            return q.OrderByDescending(i => i.CreatedAt).Take(limit).ToList();
         }
 
         // ==================== HELPERS ====================
