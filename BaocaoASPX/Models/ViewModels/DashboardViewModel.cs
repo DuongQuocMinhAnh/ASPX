@@ -10,10 +10,16 @@ namespace BaocaoASPX.Models.ViewModels
         public string PeriodDescription { get; set; }
         public string ChartUnitLabel { get; set; }
 
+        public int SelectedYear { get; set; }
+        public int SelectedMonth { get; set; }
+        public int SelectedQuarter { get; set; }
+        public List<int> AvailableYears { get; set; } = new List<int>();
+
         public int CompletedOrderCount { get; set; }
         public decimal GrossTotal { get; set; }
         public decimal NetRevenue { get; set; }
         public decimal TotalVat { get; set; }
+        public decimal TotalDiscount { get; set; }
         public decimal Vat10Amount { get; set; }
         public decimal Vat8Amount { get; set; }
         public decimal TotalCogs { get; set; }

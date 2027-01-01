@@ -41,15 +41,30 @@ namespace BaocaoASPX.Admin
                 return;
             }
 
-            string nextStatus = e.CommandName == "Approve" ? "Đang giao"
-                : e.CommandName == "Complete" ? "Hoàn tất"
-                : e.CommandName == "Cancel" ? "Đã hủy"
-                : null;
-            if (nextStatus == null) return;
+            var txtInv = e.Item.FindControl("txtInvoiceNo") as TextBox;
+            string invoiceNo = txtInv != null ? txtInv.Text : null;
 
             using (var svc = new AdminService())
             {
-                var res = svc.UpdateOrderStatus(adminId, orderId, nextStatus);
+                ServiceResult res;
+                if (e.CommandName == "IssueInvoice")
+                {
+                    res = svc.UpdateOrderInvoiceNo(adminId, orderId, invoiceNo);
+                }
+                else
+                {
+                    string nextStatus = e.CommandName == "Approve" ? "Đang giao"
+                        : e.CommandName == "Complete" ? "Hoàn tất"
+                        : e.CommandName == "Cancel" ? "Đã hủy"
+                        : null;
+                    if (nextStatus == null) return;
+
+                    string completeInv = (e.CommandName == "Complete" && !string.IsNullOrWhiteSpace(invoiceNo))
+                        ? invoiceNo
+                        : null;
+                    res = svc.UpdateOrderStatus(adminId, orderId, nextStatus, completeInv);
+                }
+
                 litAlert.Text = string.Format("<div class='badge {0}' style='display:block;padding:10px 14px;border-radius:6px;margin-bottom:14px;font-size:0.84rem;'>{1}</div>",
                     res.Success ? "b-ok" : "b-danger", Server.HtmlEncode(res.Message));
                 BindOrders();

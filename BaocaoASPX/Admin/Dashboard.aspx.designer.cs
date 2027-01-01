@@ -1,7 +1,14 @@
-﻿namespace BaocaoASPX.Admin {
-    public partial class DashboardPage {
+﻿namespace BaocaoASPX.Admin
+{
+    public partial class DashboardPage
+    {
         protected global::System.Web.UI.WebControls.Literal litPeriodDesc;
         protected global::System.Web.UI.WebControls.Button btnExportCsv;
+        protected global::System.Web.UI.WebControls.DropDownList ddlYear;
+        protected global::System.Web.UI.WebControls.PlaceHolder phMonth;
+        protected global::System.Web.UI.WebControls.DropDownList ddlMonth;
+        protected global::System.Web.UI.WebControls.PlaceHolder phQuarter;
+        protected global::System.Web.UI.WebControls.DropDownList ddlQuarter;
         protected global::System.Web.UI.WebControls.Literal litGross;
         protected global::System.Web.UI.WebControls.Literal litGrossSub;
         protected global::System.Web.UI.WebControls.Literal litNet;

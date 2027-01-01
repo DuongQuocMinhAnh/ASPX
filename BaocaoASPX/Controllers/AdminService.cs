@@ -76,6 +76,16 @@ namespace BaocaoASPX.Controllers
             int selMonth = month.HasValue ? Clamp(month.Value, 1, 12) : anchorDate.Month;
             int selQuarter = quarter.HasValue ? Clamp(quarter.Value, 1, 4) : ((anchorDate.Month - 1) / 3) + 1;
 
+            var availableYears = _db.Orders
+                .AsNoTracking()
+                .Select(o => o.CreatedAt.Year)
+                .Distinct()
+                .ToList();
+
+            if (!availableYears.Contains(DateTime.Now.Year)) availableYears.Add(DateTime.Now.Year);
+            if (!availableYears.Contains(selYear)) availableYears.Add(selYear);
+            availableYears = availableYears.OrderByDescending(y => y).ToList();
+
             DateTime startDate;
             DateTime endDate;
             string label;
@@ -114,6 +124,7 @@ namespace BaocaoASPX.Controllers
             decimal totalGross = 0m;
             decimal totalNet = 0m;
             decimal totalVat = 0m;
+            decimal totalDiscount = 0m;
             decimal vat10 = 0m;
             decimal vat8 = 0m;
             decimal totalCogs = 0m;
@@ -148,6 +159,7 @@ namespace BaocaoASPX.Controllers
                 totalGross += ordGross;
                 totalNet += ordNet;
                 totalVat += ordVat;
+                totalDiscount += o.DiscountAmount;
                 totalCogs += ordCogs;
 
                 bool invPending = o.RequireVatInvoice && string.IsNullOrWhiteSpace(o.InvoiceNo);
@@ -181,10 +193,15 @@ namespace BaocaoASPX.Controllers
 
             var chartPoints = BuildChartPoints(normPeriod, selQuarter, ledger);
 
-            decimal totalProfit = totalNet - totalCogs;
-            decimal margin = totalNet > 0m ? Math.Round(totalProfit * 100m / totalNet, 1, MidpointRounding.AwayFromZero) : 0m;
+            decimal totalProfit = totalNet - totalDiscount - totalCogs;
+            decimal netAfterDiscount = totalNet - totalDiscount;
+            decimal margin = netAfterDiscount > 0m ? Math.Round(totalProfit * 100m / netAfterDiscount, 1, MidpointRounding.AwayFromZero) : 0m;
             int vat10Pct = totalVat > 0m ? (int)Math.Round(vat10 * 100m / totalVat, 0, MidpointRounding.AwayFromZero) : 0;
-            int vat8Pct = totalVat > 0m ? (100 - vat10Pct) : 0;
+            int vat8Pct = totalVat > 0m
+                ? (vat10 + vat8 == totalVat
+                    ? 100 - vat10Pct
+                    : (int)Math.Round(vat8 * 100m / totalVat, 0, MidpointRounding.AwayFromZero))
+                : 0;
             int invPct = invReq > 0 ? (int)Math.Round(invIssued * 100m / invReq, 0, MidpointRounding.AwayFromZero) : 0;
 
             decimal inventoryValue = _db.ProductVariants
@@ -205,10 +222,15 @@ namespace BaocaoASPX.Controllers
                 PeriodTitle = label,
                 PeriodDescription = string.Format("Kỳ thống kê: {0} · Chỉ tính đơn Hoàn tất (Giá đã gồm VAT)", label),
                 ChartUnitLabel = chartUnit,
+                SelectedYear = selYear,
+                SelectedMonth = selMonth,
+                SelectedQuarter = selQuarter,
+                AvailableYears = availableYears,
                 CompletedOrderCount = ledger.Count,
                 GrossTotal = totalGross,
                 NetRevenue = totalNet,
                 TotalVat = totalVat,
+                TotalDiscount = totalDiscount,
                 Vat10Amount = vat10,
                 Vat8Amount = vat8,
                 TotalCogs = totalCogs,
@@ -285,9 +307,9 @@ namespace BaocaoASPX.Controllers
             return raw;
         }
 
-        public byte[] ExportDashboardCsv(string periodType)
+        public byte[] ExportDashboardCsv(string periodType, int? year = null, int? month = null, int? quarter = null)
         {
-            var vm = BuildDashboard(periodType);
+            var vm = BuildDashboard(periodType, year, month, quarter);
             var sb = new StringBuilder();
             sb.AppendLine("Mã đơn,Ngày tạo,Khách hàng,MST,Tổng thu (Gồm VAT),DT chưa VAT,Tiền VAT,Thuế suất,Giá vốn,Lợi nhuận gộp,PTTT,HĐĐT");
             foreach (var r in vm.LedgerRows)
@@ -633,7 +655,14 @@ namespace BaocaoASPX.Controllers
             if (!string.IsNullOrWhiteSpace(status) && !status.Equals("ALL", StringComparison.OrdinalIgnoreCase))
             {
                 string st = status.Trim();
-                q = q.Where(o => o.OrderStatus == st);
+                if (st == "Chờ xác nhận")
+                {
+                    q = q.Where(o => o.OrderStatus == "Chờ xác nhận" || o.OrderStatus == "Pending");
+                }
+                else
+                {
+                    q = q.Where(o => o.OrderStatus == st);
+                }
             }
 
             if (!string.IsNullOrWhiteSpace(keyword))
@@ -672,11 +701,94 @@ namespace BaocaoASPX.Controllers
             }).ToList();
         }
 
+        public ServiceResult UpdateOrderInvoiceNo(int adminId, int orderId, string invoiceNo)
+        {
+            if (adminId <= 0)
+            {
+                return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+            }
+
+            string cleanInv = (invoiceNo ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(cleanInv))
+            {
+                return ServiceResult.Fail("Vui lòng nhập số hóa đơn điện tử (VD: HD-2026-0015).");
+            }
+            if (cleanInv.Length > 60)
+            {
+                return ServiceResult.Fail("Số hóa đơn điện tử không được vượt quá 60 ký tự.");
+            }
+            if (cleanInv.Any(char.IsControl))
+            {
+                return ServiceResult.Fail("Số hóa đơn điện tử chứa ký tự không hợp lệ.");
+            }
+
+            using (var tx = _db.Database.BeginTransaction())
+            {
+                try
+                {
+                    var order = _db.Orders.AsNoTracking().FirstOrDefault(o => o.OrderId == orderId);
+                    if (order == null)
+                    {
+                        return ServiceResult.Fail("Không tìm thấy đơn hàng.");
+                    }
+                    if (order.OrderStatus == "Đã hủy")
+                    {
+                        return ServiceResult.Fail("Không thể xuất số HĐĐT cho đơn hàng đã hủy.");
+                    }
+                    if (!order.RequireVatInvoice)
+                    {
+                        return ServiceResult.Fail("Đơn hàng bán lẻ này không yêu cầu xuất hóa đơn GTGT.");
+                    }
+
+                    int updated = _db.Database.ExecuteSqlCommand(
+                        "UPDATE Orders SET InvoiceNo = @inv WHERE OrderId = @id AND OrderStatus <> @cancelled",
+                        new SqlParameter("@inv", cleanInv),
+                        new SqlParameter("@id", orderId),
+                        new SqlParameter("@cancelled", "Đã hủy"));
+
+                    if (updated == 0)
+                    {
+                        tx.Rollback();
+                        return ServiceResult.Fail("Không thể cập nhật số HĐĐT cho đơn hàng này.");
+                    }
+
+                    string auditDetail = string.IsNullOrWhiteSpace(order.InvoiceNo)
+                        ? string.Format("Cấp HĐĐT {0} cho đơn {1}", cleanInv, order.OrderCode)
+                        : string.Format("Cập nhật HĐĐT đơn {0}: {1} -> {2}", order.OrderCode, order.InvoiceNo, cleanInv);
+
+                    WriteAudit(adminId, "Orders", "ISSUE_INVOICE", auditDetail);
+                    _db.SaveChanges();
+                    tx.Commit();
+                    return ServiceResult.Ok(string.Format("Đã lưu số HĐĐT '{0}' cho đơn {1}.", cleanInv, order.OrderCode));
+                }
+                catch (Exception)
+                {
+                    tx.Rollback();
+                    return ServiceResult.Fail("Lỗi khi cập nhật số HĐĐT.");
+                }
+            }
+        }
+
         public ServiceResult UpdateOrderStatus(int adminId, int orderId, string newStatus, string invoiceNo = null)
         {
             if (adminId <= 0)
             {
                 return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+            }
+
+            string cleanInv = null;
+            if (!string.IsNullOrWhiteSpace(invoiceNo))
+            {
+                string trimmedInv = invoiceNo.Trim();
+                if (trimmedInv.Length > 60)
+                {
+                    return ServiceResult.Fail("Số hóa đơn điện tử không được vượt quá 60 ký tự.");
+                }
+                if (trimmedInv.Any(char.IsControl))
+                {
+                    return ServiceResult.Fail("Số hóa đơn điện tử chứa ký tự không hợp lệ.");
+                }
+                cleanInv = trimmedInv;
             }
 
             using (var tx = _db.Database.BeginTransaction())
@@ -694,12 +806,16 @@ namespace BaocaoASPX.Controllers
                     }
 
                     string oldStatus = order.OrderStatus;
-                    string cleanInv = !string.IsNullOrWhiteSpace(invoiceNo) ? Truncate(invoiceNo.Trim(), 60) : null;
 
                     if (oldStatus == "Hoàn tất" || oldStatus == "Đã hủy")
                     {
                         if (cleanInv != null && oldStatus == "Hoàn tất")
                         {
+                            if (!order.RequireVatInvoice)
+                            {
+                                return ServiceResult.Fail("Đơn hàng bán lẻ này không yêu cầu xuất hóa đơn GTGT.");
+                            }
+
                             int invUpdated = _db.Database.ExecuteSqlCommand(
                                 "UPDATE Orders SET InvoiceNo = @inv WHERE OrderId = @id AND OrderStatus = @completed",
                                 new SqlParameter("@inv", cleanInv),
@@ -712,7 +828,11 @@ namespace BaocaoASPX.Controllers
                                 return ServiceResult.Fail("Không thể cập nhật số HĐĐT cho đơn hàng này.");
                             }
 
-                            WriteAudit(adminId, "Orders", "ISSUE_INVOICE", string.Format("Cấp HĐĐT {0} cho đơn {1}", cleanInv, order.OrderCode));
+                            string invDetail = string.IsNullOrWhiteSpace(order.InvoiceNo)
+                                ? string.Format("Cấp HĐĐT {0} cho đơn {1}", cleanInv, order.OrderCode)
+                                : string.Format("Cập nhật HĐĐT đơn {0}: {1} -> {2}", order.OrderCode, order.InvoiceNo, cleanInv);
+
+                            WriteAudit(adminId, "Orders", "ISSUE_INVOICE", invDetail);
                             _db.SaveChanges();
                             tx.Commit();
                             return ServiceResult.Ok(string.Format("Đã cập nhật số HĐĐT {0} cho đơn {1}.", cleanInv, order.OrderCode));
@@ -744,6 +864,11 @@ namespace BaocaoASPX.Controllers
 
                     if (newStatus == "Hoàn tất")
                     {
+                        if (cleanInv != null && !order.RequireVatInvoice)
+                        {
+                            return ServiceResult.Fail("Đơn hàng bán lẻ này không yêu cầu xuất hóa đơn GTGT.");
+                        }
+
                         int updated = cleanInv != null
                             ? _db.Database.ExecuteSqlCommand(
                                 "UPDATE Orders SET OrderStatus = @completed, PaymentStatus = @paid, InvoiceNo = @inv WHERE OrderId = @id AND OrderStatus IN (@pending1, @pending2, @shipping)",
@@ -769,10 +894,15 @@ namespace BaocaoASPX.Controllers
                             return ServiceResult.Fail("Đơn hàng không ở trạng thái có thể hoàn tất.");
                         }
 
-                        WriteAudit(adminId, "Orders", "COMPLETE_ORDER", string.Format("Hoàn tất đơn {0}: {1} -> Hoàn tất", order.OrderCode, oldStatus));
+                        string detail = cleanInv != null
+                            ? string.Format("Hoàn tất đơn {0}: {1} -> Hoàn tất | HĐĐT: {2}", order.OrderCode, oldStatus, cleanInv)
+                            : string.Format("Hoàn tất đơn {0}: {1} -> Hoàn tất", order.OrderCode, oldStatus);
+                        WriteAudit(adminId, "Orders", "COMPLETE_ORDER", detail);
                         _db.SaveChanges();
                         tx.Commit();
-                        return ServiceResult.Ok(string.Format("Đã cập nhật đơn {0} sang trạng thái 'Hoàn tất'.", order.OrderCode));
+                        return ServiceResult.Ok(cleanInv != null
+                            ? string.Format("Đã hoàn tất đơn {0} và lưu số HĐĐT '{1}'.", order.OrderCode, cleanInv)
+                            : string.Format("Đã cập nhật đơn {0} sang trạng thái 'Hoàn tất'.", order.OrderCode));
                     }
 
                     if (newStatus == "Đã hủy")

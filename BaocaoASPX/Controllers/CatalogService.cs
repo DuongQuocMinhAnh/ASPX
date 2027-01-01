@@ -103,7 +103,7 @@ namespace BaocaoASPX.Controllers
                     break;
                 case "price-desc":
                     query = query
-                        .OrderByDescending(p => p.ProductVariants.Where(v => v.IsActive).Max(v => (decimal?)v.SalePriceInclVat))
+                        .OrderByDescending(p => p.ProductVariants.Where(v => v.IsActive).Min(v => (decimal?)v.SalePriceInclVat))
                         .ThenBy(p => p.ProductId);
                     break;
                 case "newest":

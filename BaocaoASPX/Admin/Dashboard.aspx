@@ -6,12 +6,24 @@
             <h1>Dashboard</h1>
             <p><asp:Literal ID="litPeriodDesc" runat="server" /></p>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <a class='<%= "btn btn-sm " + (Period == "month" ? "btn-primary" : "btn-outline") %>' href="Dashboard.aspx?period=month">Theo Tháng</a>
-            <a class='<%= "btn btn-sm " + (Period == "quarter" ? "btn-primary" : "btn-outline") %>' href="Dashboard.aspx?period=quarter">Theo Quý</a>
-            <a class='<%= "btn btn-sm " + (Period == "year" ? "btn-primary" : "btn-outline") %>' href="Dashboard.aspx?period=year">Cả năm</a>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <a class='<%= "btn btn-sm " + (Period == "month" ? "btn-primary" : "btn-outline") %>' href='<%= "Dashboard.aspx?period=month&year=" + SelectedYear + "&month=" + SelectedMonth %>'>Theo Tháng</a>
+            <a class='<%= "btn btn-sm " + (Period == "quarter" ? "btn-primary" : "btn-outline") %>' href='<%= "Dashboard.aspx?period=quarter&year=" + SelectedYear + "&quarter=" + SelectedQuarter %>'>Theo Quý</a>
+            <a class='<%= "btn btn-sm " + (Period == "year" ? "btn-primary" : "btn-outline") %>' href='<%= "Dashboard.aspx?period=year&year=" + SelectedYear %>'>Cả năm</a>
             <asp:Button ID="btnExportCsv" runat="server" Text="Xuất Excel (.csv)" CssClass="btn btn-sm btn-brown-dark" OnClick="btnExportCsv_Click" CausesValidation="false" />
         </div>
+    </div>
+
+    <div class="filter-toolbar" style="margin-bottom:18px;align-items:center;">
+        <span style="font-size:0.82rem;font-weight:700;color:var(--c-dark);">Chọn kỳ báo cáo:</span>
+        <asp:DropDownList ID="ddlYear" runat="server" AutoPostBack="true" OnSelectedIndexChanged="PeriodFilter_Changed" aria-label="Chọn năm" />
+        <asp:PlaceHolder ID="phMonth" runat="server">
+            <asp:DropDownList ID="ddlMonth" runat="server" AutoPostBack="true" OnSelectedIndexChanged="PeriodFilter_Changed" aria-label="Chọn tháng" />
+        </asp:PlaceHolder>
+        <asp:PlaceHolder ID="phQuarter" runat="server" Visible="false">
+            <asp:DropDownList ID="ddlQuarter" runat="server" AutoPostBack="true" OnSelectedIndexChanged="PeriodFilter_Changed" aria-label="Chọn quý" />
+        </asp:PlaceHolder>
+        <a href="Dashboard.aspx" class="btn btn-outline btn-sm" style="margin-left:auto;">Về kỳ mới nhất</a>
     </div>
 
     <div class="stats-grid">
