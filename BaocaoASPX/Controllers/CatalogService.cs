@@ -268,7 +268,13 @@ namespace BaocaoASPX.Controllers
                 };
             }).ToList();
 
-            return serializer.Serialize(items);
+            string json = serializer.Serialize(items);
+            return json
+                .Replace("<", "\\u003c")
+                .Replace(">", "\\u003e")
+                .Replace("&", "\\u0026")
+                .Replace("\u2028", "\\u2028")
+                .Replace("\u2029", "\\u2029");
         }
 
         private static string NormalizeCategoryAlias(string slugLower)

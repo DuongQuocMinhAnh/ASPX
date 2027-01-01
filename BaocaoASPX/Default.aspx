@@ -253,6 +253,14 @@
     ];
 
     function pad2(n) { return String(n).padStart(2, "0"); }
+    function escHtml(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        }[c]));
+    }
+    function safeHex(h) {
+        return /^#[0-9A-Fa-f]{6}$/.test(String(h || "")) ? String(h) : "#8B6B4F";
+    }
     function isFlagship(p, index) { return index === 0 || (p && p.name && p.name.toLowerCase().includes("iphone")); }
     function triggerAnim(el, cls) {
         if (!el || !cls) return;
@@ -273,7 +281,7 @@
     }
     function renderDock() {
         const dock = document.getElementById("heroDock");
-        dock.innerHTML = products.map((p, i) => `<button type="button" class="ed-dock-item ${i === idx ? "active" : ""}" data-idx="${i}"><span class="ed-dock-num">${pad2(i + 1)}</span><span>${p.name}</span></button>`).join("");
+        dock.innerHTML = products.map((p, i) => `<button type="button" class="ed-dock-item ${i === idx ? "active" : ""}" data-idx="${i}"><span class="ed-dock-num">${pad2(i + 1)}</span><span>${escHtml(p.name)}</span></button>`).join("");
         dock.querySelectorAll("[data-idx]").forEach(btn => {
             btn.onclick = () => {
                 const target = Number(btn.getAttribute("data-idx"));
@@ -305,7 +313,7 @@
 
         const detailUrl = `<%= ResolveUrl("~/ProductDetail.aspx") %>?id=${p.id}&variantId=${v.variantId}`;
         const heroDev = document.getElementById("heroDevice");
-        heroDev.innerHTML = ui.deviceArtSVG(p.category, v.hex, 1.18, 0);
+        heroDev.innerHTML = ui.deviceArtSVG(p.category, safeHex(v.hex), 1.18, 0);
         heroDev.onclick = () => { location.href = detailUrl; };
 
         if (animCls) {
@@ -316,9 +324,9 @@
 
         const peekL = document.getElementById("heroPeekLeft");
         const peekR = document.getElementById("heroPeekRight");
-        peekL.innerHTML = ui.deviceArtSVG(prevP.category, prevP.variants[0].hex, 0.85, 1);
+        peekL.innerHTML = ui.deviceArtSVG(prevP.category, safeHex(prevP.variants[0].hex), 0.85, 1);
         peekL.onclick = () => goSlide(-1);
-        peekR.innerHTML = ui.deviceArtSVG(nextP.category, nextP.variants[0].hex, 0.85, 2);
+        peekR.innerHTML = ui.deviceArtSVG(nextP.category, safeHex(nextP.variants[0].hex), 0.85, 2);
         peekR.onclick = () => goSlide(1);
 
         const priceEl = document.getElementById("heroPrice");
@@ -334,7 +342,7 @@
         document.getElementById("heroDetailBtn").href = detailUrl;
         document.getElementById("heroAddBtn").onclick = () => ui.addVariantToCart(v.variantId, 1);
 
-        const capHtml = p.variants.map((vr, i) => `<button type="button" class="ed-cap-dark ${i === vIdx ? "active" : ""}" data-vi="${i}">${vr.cap} · ${vr.color}</button>`).join("");
+        const capHtml = p.variants.map((vr, i) => `<button type="button" class="ed-cap-dark ${i === vIdx ? "active" : ""}" data-vi="${i}">${escHtml(vr.cap)} · ${escHtml(vr.color)}</button>`).join("");
         document.getElementById("heroVariants").innerHTML = capHtml;
         document.querySelectorAll("#heroVariants [data-vi]").forEach(b => {
             b.onclick = () => { varState[p.id] = Number(b.getAttribute("data-vi")); renderHero(false, "is-entering-next"); };
@@ -354,17 +362,17 @@
         grid.innerHTML = list.map((p, i) => {
             const v = p.variants[0];
             const flagship = isFlagship(p, i);
-            const mediaContent = ui.deviceArtSVG(p.category, v.hex, flagship ? 0.84 : 0.78, 0);
+            const mediaContent = ui.deviceArtSVG(p.category, safeHex(v.hex), flagship ? 0.84 : 0.78, 0);
             return `<a class="ed-card ed-reveal ${flagship ? "ed-card-featured" : ""}" href="<%= ResolveUrl("~/ProductDetail.aspx") %>?id=${p.id}&variantId=${v.variantId}">
                 <div class="ed-card-media" style="background:${CARD_PALETTES[i % CARD_PALETTES.length]};">
                     <span class="ed-lot-tag">Lot ${pad2(i + 1)}</span>
                     ${flagship ? `<span class="ed-card-featured-badge">★ Chủ đề Tết 2027</span>` : ""}
                     ${mediaContent}
-                    <span class="ed-vat-tag">VAT ${p.vatRate}%</span>
+                    <span class="ed-vat-tag">VAT ${escHtml(p.vatRate)}%</span>
                 </div>
-                <div class="ed-card-meta"><span>${p.brand} · ${p.catLabel}</span><span>${p.variants.length} phiên bản</span></div>
-                <h3 class="ed-card-title">${p.name}</h3>
-                <p class="ed-card-story">${p.story}</p>
+                <div class="ed-card-meta"><span>${escHtml(p.brand)} · ${escHtml(p.catLabel)}</span><span>${p.variants.length} phiên bản</span></div>
+                <h3 class="ed-card-title">${escHtml(p.name)}</h3>
+                <p class="ed-card-story">${escHtml(p.story)}</p>
                 <div class="ed-card-bottom"><span class="ed-card-price">${ui.fmtVND(v.price)}</span><span class="ed-card-link">Xem chi tiết &rarr;</span></div>
             </a>`;
         }).join("");

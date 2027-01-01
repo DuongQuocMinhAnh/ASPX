@@ -76,12 +76,21 @@
     const FEATURED_HERO_IMG = '<%= ResolveUrl("~/Content/images/products/hero-tet-iphone.jpg") %>';
     const isFlagship = p && p.name && p.name.toLowerCase().includes("iphone");
 
+    function escHtml(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+        }[c]));
+    }
+    function safeHex(h) {
+        return /^#[0-9A-Fa-f]{6}$/.test(String(h || "")) ? String(h) : "#8B6B4F";
+    }
+
     function renderVarList() {
         document.getElementById("lotVarList").innerHTML = p.variants.map((vr, i) => `
             <button type="button" class="lot-var-btn ${i === vIdx ? "active" : ""}" data-vi="${i}">
                 <span style="display:flex;align-items:center;gap:10px;">
-                    <span class="lot-swatch-dot" style="width:14px;height:14px;background:${vr.hex};"></span>
-                    <span>${vr.cap} · ${vr.color}</span>
+                    <span class="lot-swatch-dot" style="width:14px;height:14px;background:${safeHex(vr.hex)};"></span>
+                    <span>${escHtml(vr.cap)} · ${escHtml(vr.color)}</span>
                 </span>
                 <span class="tabular">${ui.fmtVND(vr.price)}</span>
             </button>`).join("");
@@ -99,7 +108,7 @@
         document.getElementById("lotMediaBg").style.background = isFlagship
             ? "radial-gradient(circle at 50% 42%, #8F1822 0%, #520C13 55%, #230407 100%)"
             : "radial-gradient(circle at 50% 42%, #592622 0%, #2C1210 60%, #170908 100%)";
-        document.getElementById("lotMediaArt").innerHTML = ui.deviceArtSVG(p.category, v.hex, 1.32, 0);
+        document.getElementById("lotMediaArt").innerHTML = ui.deviceArtSVG(p.category, safeHex(v.hex), 1.32, 0);
         document.getElementById("lotPrice").textContent = ui.fmtVND(v.price);
         document.getElementById("lotVat").textContent = `Trước thuế: ${ui.fmtVND(vat.beforeVat)} + VAT: ${ui.fmtVND(vat.vatAmount)}`;
         document.getElementById("lotStock").textContent = v.stock > 0 ? `${v.stock} sản phẩm` : "Hết hàng";

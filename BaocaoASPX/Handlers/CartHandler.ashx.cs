@@ -11,6 +11,9 @@ namespace BaocaoASPX.Handlers
         public void ProcessRequest(HttpContext context)
         {
             context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            context.Response.Cache.SetNoStore();
+
             var serializer = new JavaScriptSerializer();
             string action = (context.Request["action"] ?? string.Empty).Trim().ToLowerInvariant();
 
@@ -27,15 +30,29 @@ namespace BaocaoASPX.Handlers
 
                 if (action == "add" && context.Request.HttpMethod == "POST")
                 {
+                    if (!IsSameOriginRequest(context))
+                    {
+                        context.Response.StatusCode = 403;
+                        context.Response.Write(serializer.Serialize(new { success = false, message = "Yêu cầu bị từ chối do không hợp lệ nguồn gốc." }));
+                        return;
+                    }
+
                     int variantId;
-                    int qty = 1;
                     if (!int.TryParse(context.Request.Form["variantId"], out variantId) || variantId <= 0)
                     {
+                        context.Response.StatusCode = 400;
                         context.Response.Write(serializer.Serialize(new { success = false, message = "Biến thể không hợp lệ." }));
                         return;
                     }
-                    int.TryParse(context.Request.Form["quantity"], out qty);
-                    if (qty <= 0) qty = 1;
+
+                    int qty = 1;
+                    string rawQty = context.Request.Form["quantity"];
+                    if (!string.IsNullOrEmpty(rawQty) && (!int.TryParse(rawQty, out qty) || qty <= 0))
+                    {
+                        context.Response.StatusCode = 400;
+                        context.Response.Write(serializer.Serialize(new { success = false, message = "Số lượng không hợp lệ." }));
+                        return;
+                    }
 
                     using (var svc = new CartService())
                     {
@@ -51,6 +68,7 @@ namespace BaocaoASPX.Handlers
                     int productId;
                     if (!int.TryParse(context.Request["productId"], out productId) || productId <= 0)
                     {
+                        context.Response.StatusCode = 400;
                         context.Response.Write(serializer.Serialize(new { success = false, message = "Mã sản phẩm không hợp lệ." }));
                         return;
                     }
@@ -64,6 +82,7 @@ namespace BaocaoASPX.Handlers
                     return;
                 }
 
+                context.Response.StatusCode = 400;
                 context.Response.Write(serializer.Serialize(new { success = false, message = "Hành động không được hỗ trợ." }));
             }
             catch (Exception)
@@ -71,6 +90,44 @@ namespace BaocaoASPX.Handlers
                 context.Response.StatusCode = 500;
                 context.Response.Write(serializer.Serialize(new { success = false, message = "Lỗi máy chủ khi xử lý giỏ hàng." }));
             }
+        }
+
+        private static bool IsSameOriginRequest(HttpContext context)
+        {
+            string secFetchSite = context.Request.Headers["Sec-Fetch-Site"];
+            if (!string.IsNullOrEmpty(secFetchSite))
+            {
+                if (!string.Equals(secFetchSite, "same-origin", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(secFetchSite, "none", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
+
+            Uri reqUrl = context.Request.Url;
+            string origin = context.Request.Headers["Origin"];
+            if (!string.IsNullOrEmpty(origin))
+            {
+                if (string.Equals(origin, "null", StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+                Uri originUri;
+                return Uri.TryCreate(origin, UriKind.Absolute, out originUri)
+                    && string.Equals(originUri.Scheme, reqUrl.Scheme, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(originUri.Authority, reqUrl.Authority, StringComparison.OrdinalIgnoreCase);
+            }
+
+            string referer = context.Request.Headers["Referer"];
+            if (!string.IsNullOrEmpty(referer))
+            {
+                Uri refUri;
+                return Uri.TryCreate(referer, UriKind.Absolute, out refUri)
+                    && string.Equals(refUri.Scheme, reqUrl.Scheme, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(refUri.Authority, reqUrl.Authority, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return true;
         }
 
         public bool IsReusable => false;

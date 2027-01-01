@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -106,11 +107,17 @@ namespace BaocaoASPX.Controllers
 
         public ServiceResult CancelOrderByUser(int orderId, int userId)
         {
+            if (orderId <= 0 || userId <= 0)
+            {
+                return ServiceResult.Fail("Yêu cầu hủy đơn không hợp lệ.");
+            }
+
             using (var tx = _db.Database.BeginTransaction())
             {
                 try
                 {
                     var order = _db.Orders
+                        .AsNoTracking()
                         .Include(o => o.OrderDetails)
                         .FirstOrDefault(o => o.OrderId == orderId && o.UserId == userId);
 
@@ -119,25 +126,32 @@ namespace BaocaoASPX.Controllers
                         return ServiceResult.Fail("Không tìm thấy đơn hàng.");
                     }
 
-                    bool canCancel = string.Equals(order.OrderStatus, "Chờ xác nhận", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(order.OrderStatus, "Pending", StringComparison.OrdinalIgnoreCase);
+                    int updated = _db.Database.ExecuteSqlCommand(
+                        "UPDATE Orders SET OrderStatus = @cancelled WHERE OrderId = @id AND UserId = @uid AND OrderStatus IN (@pending1, @pending2)",
+                        new SqlParameter("@cancelled", "Đã hủy"),
+                        new SqlParameter("@id", orderId),
+                        new SqlParameter("@uid", userId),
+                        new SqlParameter("@pending1", "Chờ xác nhận"),
+                        new SqlParameter("@pending2", "Pending"));
 
-                    if (!canCancel)
+                    if (updated == 0)
                     {
+                        tx.Rollback();
                         return ServiceResult.Fail("Chỉ có thể hủy đơn hàng ở trạng thái Chờ xác nhận.");
                     }
 
-                    order.OrderStatus = "Đã hủy";
-
                     foreach (var d in order.OrderDetails)
                     {
-                        var variant = _db.ProductVariants.Find(d.VariantId);
-                        if (variant != null)
+                        int restocked = _db.Database.ExecuteSqlCommand(
+                            "UPDATE ProductVariants SET StockQty = StockQty + @qty WHERE VariantId = @vid",
+                            new SqlParameter("@qty", d.Quantity),
+                            new SqlParameter("@vid", d.VariantId));
+
+                        if (restocked > 0)
                         {
-                            variant.StockQty += d.Quantity;
                             _db.InventoryTransactions.Add(new InventoryTransactions
                             {
-                                VariantId = variant.VariantId,
+                                VariantId = d.VariantId,
                                 CreatedByAdminId = userId,
                                 Type = "RETURN",
                                 Quantity = d.Quantity,

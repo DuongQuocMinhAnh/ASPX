@@ -146,7 +146,7 @@ namespace BaocaoASPX.Controllers.Helpers
                 return false;
             }
             return (url.StartsWith("/") && !url.StartsWith("//") && !url.StartsWith("/\\"))
-                || (url.StartsWith("~/") && !url.StartsWith("~//"));
+                || (url.StartsWith("~/") && !url.StartsWith("~//") && !url.StartsWith("~/\\"));
         }
 
         public static string FormatVnd(decimal value)
