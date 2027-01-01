@@ -12,6 +12,18 @@
         <h3>1. Nhật ký thao tác quản trị (Audit Log)</h3>
         <span class="badge b-brown"><%: rptAudit.Items.Count %> bản ghi</span>
     </div>
+    <div class="filter-toolbar">
+        <asp:DropDownList ID="ddlAuditModule" runat="server" AutoPostBack="true" OnSelectedIndexChanged="FilterAudit_Changed">
+            <asp:ListItem Value="ALL" Text="Phân hệ: Tất cả" />
+            <asp:ListItem Value="Orders" Text="Orders (Đơn hàng)" />
+            <asp:ListItem Value="Products" Text="Products (Sản phẩm)" />
+            <asp:ListItem Value="ProductVariants" Text="ProductVariants (Biến thể SKU)" />
+            <asp:ListItem Value="Users" Text="Users (Tài khoản)" />
+            <asp:ListItem Value="Inventory" Text="Inventory (Kho)" />
+        </asp:DropDownList>
+        <asp:TextBox ID="txtAuditSearch" runat="server" placeholder="Tìm hành động, chi tiết, người thực hiện..." Style="flex:1;min-width:220px;" />
+        <asp:Button ID="btnFilterAudit" runat="server" Text="Lọc" CssClass="btn btn-primary btn-sm" OnClick="FilterAudit_Changed" CausesValidation="false" />
+    </div>
     <div class="table-wrap" style="margin-bottom:24px;">
         <table>
             <thead>
@@ -39,6 +51,17 @@
     <div class="section-head-row">
         <h3>2. Sổ kho (Inventory Transactions)</h3>
         <span class="badge b-wait"><%: rptInv.Items.Count %> giao dịch</span>
+    </div>
+    <div class="filter-toolbar">
+        <asp:DropDownList ID="ddlInvType" runat="server" AutoPostBack="true" OnSelectedIndexChanged="FilterInv_Changed">
+            <asp:ListItem Value="ALL" Text="Loại giao dịch: Tất cả" />
+            <asp:ListItem Value="IMPORT" Text="IMPORT (Nhập kho)" />
+            <asp:ListItem Value="EXPORT" Text="EXPORT (Xuất bán)" />
+            <asp:ListItem Value="RETURN" Text="RETURN (Hoàn kho)" />
+            <asp:ListItem Value="ADJUST_OUT" Text="ADJUST_OUT (Điều chỉnh giảm)" />
+        </asp:DropDownList>
+        <asp:TextBox ID="txtInvSearch" runat="server" placeholder="Tìm mã SKU, mã tham chiếu, người thực hiện..." Style="flex:1;min-width:220px;" />
+        <asp:Button ID="btnFilterInv" runat="server" Text="Lọc" CssClass="btn btn-primary btn-sm" OnClick="FilterInv_Changed" CausesValidation="false" />
     </div>
     <div class="table-wrap">
         <table>

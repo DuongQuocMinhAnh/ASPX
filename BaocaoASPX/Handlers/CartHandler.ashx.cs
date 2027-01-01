@@ -127,7 +127,7 @@ namespace BaocaoASPX.Handlers
                     && string.Equals(refUri.Authority, reqUrl.Authority, StringComparison.OrdinalIgnoreCase);
             }
 
-            return true;
+            return false;
         }
 
         public bool IsReusable => false;
