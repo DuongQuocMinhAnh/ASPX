@@ -2180,3 +2180,30 @@ a { color: inherit; }
   .ed-auth-card, .ed-success-card { padding: 28px 22px; }
   .ed-auth-tabs { margin: 0 -22px 22px; }
 }
+
+/* T7 UAT: Long real-data wrapping & price-alignment guards for Storefront */
+.ed-cart-title,
+.ed-cart-sub,
+.ed-table td,
+.ed-checkout-item {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ed-sum-row {
+  gap: 12px;
+  align-items: baseline;
+}
+.ed-sum-row > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ed-sum-row > strong,
+.ed-sum-row > span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ed-table td:nth-child(3) {
+  min-width: 180px;
+  max-width: 340px;
+}

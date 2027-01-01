@@ -48,8 +48,8 @@
                     <ItemTemplate>
                         <tr>
                             <td><span class="code-tag"><%#: Eval("OrderCode") %></span><br /><small style="color:var(--muted);"><%# Convert.ToDateTime(Eval("CreatedAt")).ToString("dd/MM/yyyy HH:mm") %></small></td>
-                            <td><strong><%#: Eval("CustomerName") %></strong><br /><small><%#: Eval("Phone") %><%# string.IsNullOrEmpty(Convert.ToString(Eval("TaxCode"))) ? "" : " · MST: " + Server.HtmlEncode(Convert.ToString(Eval("TaxCode"))) %></small></td>
-                            <td><%#: Eval("ItemsText") %></td>
+                            <td class="cell-wrap"><strong><%#: Eval("CustomerName") %></strong><br /><small><%#: Eval("Phone") %><%# string.IsNullOrEmpty(Convert.ToString(Eval("TaxCode"))) ? "" : " · MST: " + Server.HtmlEncode(Convert.ToString(Eval("TaxCode"))) %></small></td>
+                            <td class="cell-wrap"><%#: Eval("ItemsText") %></td>
                             <td><strong style="color:var(--c-brown-dark);"><%# BaocaoASPX.Controllers.Helpers.AuthHelper.FormatVnd(Convert.ToDecimal(Eval("GrandTotal"))) %></strong></td>
                             <td><%#: Eval("PaymentMethod") %></td>
                             <td><span class='<%# "badge " + (Convert.ToString(Eval("OrderStatus")) == "Hoàn tất" ? "b-ok" : (Convert.ToString(Eval("OrderStatus")) == "Đã hủy" ? "b-danger" : "b-wait")) %>'><%#: Eval("OrderStatus") %></span></td>

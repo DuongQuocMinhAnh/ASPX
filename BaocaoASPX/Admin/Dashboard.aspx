@@ -96,7 +96,7 @@
                     <ItemTemplate>
                         <tr>
                             <td><span class="code-tag"><%#: Eval("OrderCode") %></span><br /><small style="color:var(--muted);"><%# Convert.ToDateTime(Eval("CreatedAt")).ToString("dd/MM/yyyy HH:mm") %></small></td>
-                            <td><strong><%#: Eval("CustomerName") %></strong><br /><small><%#: Eval("TaxCodeDisplay") %></small></td>
+                            <td class="cell-wrap"><strong><%#: Eval("CustomerName") %></strong><br /><small><%#: Eval("TaxCodeDisplay") %></small></td>
                             <td><strong><%# BaocaoASPX.Controllers.Helpers.AuthHelper.FormatVnd(Convert.ToDecimal(Eval("GrandTotal"))) %></strong></td>
                             <td><%# BaocaoASPX.Controllers.Helpers.AuthHelper.FormatVnd(Convert.ToDecimal(Eval("NetRevenue"))) %></td>
                             <td><%# BaocaoASPX.Controllers.Helpers.AuthHelper.FormatVnd(Convert.ToDecimal(Eval("VatAmount"))) %> (<%#: Eval("VatRateLabel") %>)</td>

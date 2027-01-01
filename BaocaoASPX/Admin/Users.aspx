@@ -6,8 +6,8 @@
             <h1>Quản lý User &amp; Tài khoản</h1>
             <p>Theo dõi tỉ lệ nhận/hủy hàng (cảnh báo đỏ khi ≥ 40%), khóa hoặc xóa mềm tài khoản.</p>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-            <asp:TextBox ID="txtSearch" runat="server" placeholder="Tìm tên, email, SĐT..." Style="width:220px;" />
+        <div class="admin-topbar-actions">
+            <asp:TextBox ID="txtSearch" runat="server" placeholder="Tìm tên, email, SĐT..." Style="width:220px;max-width:100%;" />
             <asp:Button ID="btnSearch" runat="server" Text="Tìm" CssClass="btn btn-primary btn-sm" OnClick="btnSearch_Click" CausesValidation="false" />
         </div>
     </div>
@@ -27,7 +27,7 @@
                     <ItemTemplate>
                         <tr class='<%# Eval("CancelRate") != null && Convert.ToInt32(Eval("CancelRate")) >= 40 ? "row-alert-high" : "" %>'>
                             <td>#<%# Eval("UserId") %></td>
-                            <td><strong><%#: Eval("FullName") %></strong><br /><small style="color:var(--muted);"><%#: Eval("Email") %></small></td>
+                            <td class="cell-wrap"><strong><%#: Eval("FullName") %></strong><br /><small style="color:var(--muted);"><%#: Eval("Email") %></small></td>
                             <td><%#: Eval("Phone") %></td>
                             <td><span class='<%# "badge " + (BaocaoASPX.Controllers.Helpers.AuthHelper.IsAdminRole(Convert.ToString(Eval("Role"))) ? "b-dark" : "b-brown") %>'><%#: Eval("Role") %></span></td>
                             <td>

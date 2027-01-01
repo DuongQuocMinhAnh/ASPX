@@ -168,6 +168,10 @@ body {
 .b-danger { background: var(--danger-soft); color: var(--danger); }
 
 .code-tag {
+  display: inline-block;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.74rem;
   background: var(--c-cream);
@@ -232,14 +236,16 @@ input:focus, select:focus { border-color: var(--c-brown); }
   gap: 12px;
   height: 155px;
   padding-top: 14px;
+  padding-bottom: 4px;
+  overflow-x: auto;
   border-bottom: 1px solid var(--border);
 }
-.bar-col { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.bar-col { flex: 1; min-width: 44px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .bar-pair { display: flex; align-items: flex-end; gap: 6px; height: 125px; }
 .bar { width: 18px; border-radius: 3px 3px 0 0; }
 .bar.rev { background: var(--c-primary); }
 .bar.prof { background: var(--c-brown); }
-.bar-lbl { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+.bar-lbl { font-size: 0.74rem; color: var(--muted); margin-top: 6px; white-space: nowrap; }
 .progress-track { height: 7px; background: var(--c-bg); border-radius: 999px; overflow: hidden; margin-top: 5px; }
 .progress-fill { height: 100%; border-radius: 999px; }
 
@@ -400,6 +406,26 @@ tbody tr:hover { background: rgba(239, 232, 221, 0.55); }
 }
 .section-head-row h3 { color: var(--c-dark); font-size: 1rem; margin: 0; }
 .row-alert-high td:first-child { border-left: 3px solid var(--danger); }
+/* T7 UAT: Long real-data wrapping guards for Admin tables */
+.cell-wrap {
+  min-width: 150px;
+  max-width: 280px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.cell-wrap-detail {
+  min-width: 220px;
+  max-width: 460px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.admin-topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
 .adm-toast {
   position: fixed; bottom: 22px; right: 22px; background: var(--c-dark); color: #fff;
   padding: 11px 18px; border-radius: 6px; font-size: 0.82rem; border-left: 3px solid var(--c-beige-deep);

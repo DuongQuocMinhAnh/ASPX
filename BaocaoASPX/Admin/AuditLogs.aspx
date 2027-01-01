@@ -37,7 +37,7 @@
                             <td><strong><%#: Eval("AdminName") %></strong></td>
                             <td><span class="badge b-brown"><%#: Eval("Module") %></span></td>
                             <td><span class="code-tag"><%#: Eval("Action") %></span></td>
-                            <td><%#: Eval("Detail") %></td>
+                            <td class="cell-wrap-detail"><%#: Eval("Detail") %></td>
                         </tr>
                     </ItemTemplate>
                 </asp:Repeater>
