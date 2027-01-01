@@ -422,6 +422,8 @@ namespace BaocaoASPX.Controllers
             string mapUploadFolder,
             Dictionary<string, string> specsDict)
         {
+            if (adminId <= 0) return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+
             productName = (productName ?? string.Empty).Trim();
             sku = (sku ?? string.Empty).Trim().ToUpperInvariant();
             colorName = (colorName ?? string.Empty).Trim();
@@ -450,8 +452,12 @@ namespace BaocaoASPX.Controllers
             else if (!string.IsNullOrWhiteSpace(imageUrl))
             {
                 string u = imageUrl.Trim();
-                bool ok = (u.StartsWith("/") && !u.StartsWith("//")) || u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || u.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
-                if (!ok || u.Length > 500) return ServiceResult.Fail("URL ảnh không hợp lệ (chỉ chấp nhận http://, https:// hoặc /Content/...).");
+                bool ok = ((u.StartsWith("/") && !u.StartsWith("//") && !u.StartsWith("/\\"))
+                    || (u.StartsWith("~/") && !u.StartsWith("~//") && !u.StartsWith("~/\\"))
+                    || u.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                    || u.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                    && u.IndexOfAny(new[] { '"', '\'', '<', '>', '\r', '\n' }) < 0;
+                if (!ok || u.Length > 500) return ServiceResult.Fail("URL ảnh không hợp lệ (chỉ chấp nhận http://, https://, ~/ hoặc /Content/... và không chứa ký tự đặc biệt).");
                 finalImg = u;
             }
 
@@ -607,6 +613,8 @@ namespace BaocaoASPX.Controllers
 
         public ServiceResult SoftDeleteVariant(int adminId, int variantId)
         {
+            if (adminId <= 0) return ServiceResult.Fail("Phiên đăng nhập quản trị không hợp lệ.");
+
             var variant = _db.ProductVariants.Include(v => v.Products).FirstOrDefault(v => v.VariantId == variantId && v.IsActive);
             if (variant == null) return ServiceResult.Fail("Không tìm thấy biến thể cần xóa.");
 
